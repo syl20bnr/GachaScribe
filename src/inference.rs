@@ -1,6 +1,6 @@
 //! Whisper, transcribing in GachaScribe's own engine process.
 //!
-//! `gachascribe-engine.exe` stands beside the application and speaks one JSON
+//! `gachascribe-engine` stands beside the application and speaks one JSON
 //! object a line ([`protocol`]). Ending it gives the GPU's memory back whole;
 //! only the application's own child is ever ended.
 use crate::storage::{Clip, Settings};
@@ -8,7 +8,6 @@ use anyhow::{Context, Result, bail, ensure};
 use protocol::{EngineAsked, EngineSaid};
 use std::{
     io::{BufRead as _, BufReader, Write as _},
-    os::windows::process::CommandExt as _,
     path::{Path, PathBuf},
     process::{Child, ChildStdin, Command, Stdio},
     sync::{
@@ -23,11 +22,13 @@ use std::{
 #[path = "../engine/src/protocol.rs"]
 pub mod protocol;
 
-const ENGINE: &str = "gachascribe-engine.exe";
+const ENGINE: &str = if cfg!(windows) {
+    "gachascribe-engine.exe"
+} else {
+    "gachascribe-engine"
+};
 /// What a package's folder holds once it was pulled whole: written last.
 const PACKAGE_CARD: &str = "metabolic.json";
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
 /// How long one recording may take, a first load and its kernels included.
 const PATIENCE: Duration = Duration::from_secs(600);
 const POLL: Duration = Duration::from_millis(40);
@@ -92,6 +93,25 @@ impl WhisperState {
     }
 }
 
+/// Starts `command` without a console, and behind the game: it never takes the
+/// processor from it.
+#[cfg(windows)]
+fn start_behind(command: &mut Command) -> std::io::Result<Child> {
+    use std::os::windows::process::CommandExt as _;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
+    command
+        .creation_flags(CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS)
+        .spawn()
+}
+#[cfg(unix)]
+fn start_behind(command: &mut Command) -> std::io::Result<Child> {
+    let child = command.spawn()?;
+    let engine = rustix::process::Pid::from_child(&child);
+    // Refused, it runs as it is.
+    let _ = rustix::process::setpriority_process(Some(engine), 10);
+    Ok(child)
+}
 fn engine_home(root: &Path) -> PathBuf {
     root.join("engine")
 }
@@ -153,16 +173,16 @@ impl Worker {
         let home = engine_home(root);
         std::fs::create_dir_all(&home)?;
         let log = home.join("engine.log");
-        let mut child = Command::new(engine_path()?)
+        let mut command = Command::new(engine_path()?);
+        command
             .arg("--home")
             .arg(&home)
             .args(["--model", model, "--language", "zh"])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(std::fs::File::create(&log)?)
-            .creation_flags(CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS)
-            .spawn()
-            .context("Démarrage du moteur de transcription")?;
+            .stderr(std::fs::File::create(&log)?);
+        let mut child =
+            start_behind(&mut command).context("Démarrage du moteur de transcription")?;
         let output = child.stdout.take().context("Canal du moteur fermé")?;
         let (tell, said) = mpsc::channel();
         std::thread::spawn(move || {

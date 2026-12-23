@@ -7,12 +7,33 @@ use std::{
     path::{Path, PathBuf},
 };
 
+/// Where the system keeps an application's data, for this user.
+#[cfg(windows)]
+fn data_folder() -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
+}
+#[cfg(target_os = "macos")]
+fn data_folder() -> Option<PathBuf> {
+    std::env::home_dir().map(|home| home.join("Library/Application Support"))
+}
+#[cfg(target_os = "linux")]
+fn data_folder() -> Option<PathBuf> {
+    std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        // The specification passes over a relative one.
+        .filter(|folder| folder.is_absolute())
+        .or_else(|| std::env::home_dir().map(|home| home.join(".local/share")))
+}
+/// The application's folder there, named as each system does.
+const FOLDER: &str = if cfg!(target_os = "linux") {
+    "gachascribe"
+} else {
+    "GachaScribe"
+};
 pub fn root_path() -> PathBuf {
     std::env::var_os("GACHASCRIBE_DATA_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("GachaScribe")
-        })
+        .unwrap_or_else(|| data_folder().unwrap_or_default().join(FOLDER))
 }
 pub struct Root {
     pub path: PathBuf,
@@ -39,9 +60,11 @@ fn plain_path(path: &Path) -> Result<()> {
         return Ok(());
     }
     let metadata = fs::symlink_metadata(path)?;
+    let linked = metadata.file_type().is_symlink();
     // A junction is a reparse point without being a symbolic link.
-    let linked = metadata.file_type().is_symlink()
-        || std::os::windows::fs::MetadataExt::file_attributes(&metadata) & 0x400 != 0;
+    #[cfg(windows)]
+    let linked =
+        linked || std::os::windows::fs::MetadataExt::file_attributes(&metadata) & 0x400 != 0;
     ensure!(
         !linked,
         "Lien ou jonction à examiner avant migration : {}",
@@ -92,11 +115,14 @@ impl Root {
         if std::env::var_os("GACHASCRIBE_DATA_DIR").is_some() {
             return Self::isolated(root_path());
         }
-        let parent = PathBuf::from(
-            std::env::var_os("LOCALAPPDATA")
-                .context("LOCALAPPDATA absent : définissez GACHASCRIBE_DATA_DIR")?,
-        );
-        Self::prepare_at(&parent)
+        let parent = data_folder()
+            .context("Dossier de données introuvable : définissez GACHASCRIBE_DATA_DIR")?;
+        // The application was only ever called Eclats on Windows.
+        if cfg!(windows) {
+            Self::prepare_at(&parent)
+        } else {
+            Self::isolated(parent.join(FOLDER))
+        }
     }
     pub fn prepare_at(parent: &Path) -> Result<Self> {
         fs::create_dir_all(parent)?;

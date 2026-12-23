@@ -1,13 +1,14 @@
-//! Gives the executable its icons and the stack its interface is built on.
+//! Gives the Windows executable its icons and the stack its interface is built
+//! on. The other systems take their icons from the package, and give the main
+//! thread as large a stack.
 fn main() {
+    println!("cargo:rerun-if-changed=build.rs");
+    if std::env::var_os("CARGO_CFG_WINDOWS").is_none() {
+        return;
+    }
     for icon in ["", "-tray", "-tray-recording"] {
         println!("cargo:rerun-if-changed=assets/brand/gachascribe{icon}.ico");
     }
-    assert_eq!(
-        std::env::var("CARGO_CFG_TARGET_OS").as_deref(),
-        Ok("windows"),
-        "GachaScribe is a Windows application"
-    );
     embed_resource::compile_for(
         "assets/brand/gachascribe.rc",
         ["gachascribe"],

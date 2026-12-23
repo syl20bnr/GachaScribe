@@ -67,7 +67,7 @@ fn capture(app: &Application) -> Element<Message> {
                 .label_visible(false),
             ))
             .child(muted(
-                "Seul le son que Windows joue est enregistré, jamais le microphone.",
+                "Seul le son que joue l’ordinateur est enregistré, jamais le microphone.",
             )),
     )
     .into()

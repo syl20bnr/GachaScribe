@@ -14,9 +14,9 @@ publish = false
 # Metabolic's engine, by path: the checkouts sit under the same `github` folder.
 [dependencies]
 metabolic-contract = { path = "../../../tracel/metabolic/crates/engine/metabolic-contract" }
-metabolic-inference = { path = "../../../tracel/metabolic/crates/engine/metabolic-inference", default-features = false, features = ["fusion", "vulkan"] }
+metabolic-inference = { path = "../../../tracel/metabolic/crates/engine/metabolic-inference", default-features = false, features = ["fusion"] }
 metabolic-models = { path = "../../../tracel/metabolic/crates/engine/metabolic-models", default-features = false }
-metabolic-platform = { path = "../../../tracel/metabolic/crates/engine/metabolic-platform", features = ["vulkan"] }
+metabolic-platform = { path = "../../../tracel/metabolic/crates/engine/metabolic-platform" }
 metabolic-extension = { path = "../../../tracel/metabolic/crates/engine/metabolic-extension", default-features = false }
 # The Tracel Console the packages are pulled from, as Metabolic pulls them.
 metabolic-console = { path = "../../../tracel/metabolic/crates/chat-app/host/metabolic-console" }
@@ -24,14 +24,25 @@ metabolic-console = { path = "../../../tracel/metabolic/crates/chat-app/host/met
 # to transcribe again as it grows.
 metabolic-ui-core = { path = "../../../tracel/metabolic/crates/chat-app/ui/core" }
 # The revision Metabolic's own workspace names: both must resolve to one Burn.
-burn = { git = "https://github.com/tracel-ai/burn", rev = "aa816f6658793476aa1387a68cb9b7693f1ec134", default-features = false }
+burn = { git = "https://github.com/tracel-ai/burn", rev = "18e5e53238e79ead966751fa9895a34fe0b9f3b3", default-features = false }
 tracel = "0.12.3"
 hound = "3.5"
 log = { version = "0.4", features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"
+
+[target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+# What reaches the graphics card: Metal on macOS, Vulkan elsewhere.
+[target.'cfg(target_os = "macos")'.dependencies]
+metabolic-inference = { path = "../../../tracel/metabolic/crates/engine/metabolic-inference", default-features = false, features = ["metal"] }
+metabolic-platform = { path = "../../../tracel/metabolic/crates/engine/metabolic-platform", features = ["metal"] }
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+metabolic-inference = { path = "../../../tracel/metabolic/crates/engine/metabolic-inference", default-features = false, features = ["vulkan"] }
+metabolic-platform = { path = "../../../tracel/metabolic/crates/engine/metabolic-platform", features = ["vulkan"] }
 
 [dev-dependencies]
 tempfile = "3"

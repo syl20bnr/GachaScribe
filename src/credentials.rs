@@ -1,6 +1,12 @@
-//! Windows protects this application's credential file for the current user.
-use anyhow::{Result, bail};
+//! The ChatGPT sign-in, in a file only the current user can read: Windows also
+//! encrypts it for them; elsewhere the file's permissions alone protect it.
+use anyhow::Result;
 use std::path::PathBuf;
+const FILE: &str = if cfg!(windows) {
+    "chatgpt-plan.dpapi"
+} else {
+    "chatgpt-plan.json"
+};
 pub struct Vault {
     path: PathBuf,
 }
@@ -8,7 +14,7 @@ impl Vault {
     pub fn new() -> Self {
         let root = crate::migration::root_path();
         Self {
-            path: root.join("chatgpt-plan.dpapi"),
+            path: root.join(FILE),
         }
     }
     pub fn exists(&self) -> bool {
@@ -30,6 +36,12 @@ impl Vault {
         Ok(())
     }
 }
+/// The file is written for its owner alone (`storage::atomic_write`).
+#[cfg(not(windows))]
+fn protect(bytes: &[u8], _: bool) -> Result<Vec<u8>> {
+    Ok(bytes.into())
+}
+#[cfg(windows)]
 fn protect(bytes: &[u8], encrypt: bool) -> Result<Vec<u8>> {
     use windows_sys::Win32::{
         Foundation::LocalFree,
@@ -70,7 +82,7 @@ fn protect(bytes: &[u8], encrypt: bool) -> Result<Vec<u8>> {
             )
         };
         if success == 0 {
-            bail!(
+            anyhow::bail!(
                 "Protection Windows des identifiants : {}",
                 std::io::Error::last_os_error()
             );
@@ -82,6 +94,20 @@ fn protect(bytes: &[u8], encrypt: bool) -> Result<Vec<u8>> {
 }
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[test]
+    fn the_sign_in_is_readable_by_its_owner_alone() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let root = tempfile::tempdir().unwrap();
+        let vault = super::Vault {
+            path: root.path().join(super::FILE),
+        };
+        vault.set_password("test-only").unwrap();
+        assert_eq!(vault.get_password().unwrap(), "test-only");
+        let mode = vault.path.metadata().unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+    #[cfg(windows)]
     #[test]
     fn large_credentials_roundtrip_with_windows_protection() {
         let value = "test-only-no-real-credentials".repeat(1000);

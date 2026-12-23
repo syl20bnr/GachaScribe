@@ -1,4 +1,4 @@
-//! Renders the brand's drawings into what Windows, the window and the tray load.
+//! Renders the brand's drawings into what each system, the window and the tray load.
 use crate::quill::{Picture, Pose};
 use anyhow::Context as _;
 use resvg::{tiny_skia, usvg};
@@ -88,6 +88,39 @@ fn reduce(drawing: &tiny_skia::Pixmap, size: u32) -> anyhow::Result<tiny_skia::P
     Ok(pixels)
 }
 
+/// The macOS icon: PNGs one after the other, each behind its kind and length.
+fn icns(detailed: &tiny_skia::Pixmap, small: &usvg::Tree) -> anyhow::Result<Vec<u8>> {
+    // 16 and 32 points, then 128 to 512, each also at twice its pixels.
+    let kinds = [
+        (b"icp4", 16),
+        (b"icp5", 32),
+        (b"ic11", 32),
+        (b"ic12", 64),
+        (b"ic07", 128),
+        (b"ic13", 256),
+        (b"ic08", 256),
+        (b"ic14", 512),
+        (b"ic09", 512),
+        (b"ic10", LARGE),
+    ];
+    let mut images = Vec::new();
+    for (kind, size) in kinds {
+        let pixels = if size <= SMALL {
+            render(small, size)?
+        } else {
+            reduce(detailed, size)?
+        };
+        let png = pixels.encode_png()?;
+        images.extend_from_slice(kind);
+        images.extend_from_slice(&(u32::try_from(png.len())? + 8).to_be_bytes());
+        images.extend_from_slice(&png);
+    }
+    let mut icon = b"icns".to_vec();
+    icon.extend_from_slice(&(u32::try_from(images.len())? + 8).to_be_bytes());
+    icon.append(&mut images);
+    Ok(icon)
+}
+
 pub fn handle(_: IconsArgs) -> anyhow::Result<()> {
     let brand = Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets/brand");
     let read = |name: &str| -> anyhow::Result<usvg::Tree> {
@@ -136,11 +169,14 @@ pub fn handle(_: IconsArgs) -> anyhow::Result<()> {
         icon(name, &TRAY, &|size| render(drawing, size))?;
     }
     for (name, pixels) in [
+        ("gachascribe-tray.png", render(&drawn[0], 64)?),
+        ("gachascribe-tray-recording.png", render(&drawn[1], 64)?),
         ("gachascribe.png", reduce(&detailed, 256)?),
         ("gachascribe-small.png", render(&small, 128)?),
     ] {
         fs::write(brand.join(name), pixels.encode_png()?)?;
     }
+    fs::write(brand.join("gachascribe.icns"), icns(&detailed, &small)?)?;
     println!("Icons written to {}", brand.display());
     Ok(())
 }

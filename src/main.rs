@@ -1,4 +1,4 @@
-#![windows_subsystem = "windows"]
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 /// Ueye builds many small values for each view.
 #[global_allocator]
@@ -19,6 +19,7 @@ fn main() {
     std::process::exit(1);
 }
 /// Shows `error` in a system dialog: there is no window to show it in.
+#[cfg(windows)]
 fn show(error: &str) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
     let wide = |text: &str| text.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
@@ -32,4 +33,12 @@ fn show(error: &str) {
             MB_OK | MB_ICONERROR,
         );
     }
+}
+#[cfg(not(windows))]
+fn show(error: &str) {
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title(gachascribe::APP_NAME)
+        .set_description(error)
+        .show();
 }

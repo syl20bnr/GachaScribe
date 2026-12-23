@@ -31,7 +31,7 @@ fn default_cue_volume() -> f32 {
 }
 impl Settings {
     pub fn new(root: &Path) -> Self {
-        let home = PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default());
+        let home = std::env::home_dir().unwrap_or_default();
         let notebook = root.join("notebooks/Vocabulaire NTE.html");
         Self {
             hotkey: "Ctrl+Shift+F9".into(),

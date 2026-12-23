@@ -1,51 +1,38 @@
-//! The subtitle bar over the game, and the thread that owns it and the tray.
+//! The subtitle bar over the game.
 //!
-//! The bar is a layered window that never takes the focus, drawn on the
-//! processor: the graphics card stays the game's, and each pixel has its own
-//! transparency. A click on a clear pixel reaches the window beneath.
+//! Its window never takes the focus and is drawn on the processor: the
+//! graphics card stays the game's. A click on a clear pixel reaches the window
+//! beneath. Each system has its own window ([`Glass`]); what the bar does with
+//! it is the same everywhere.
+#[cfg(target_os = "linux")]
+#[path = "overlay/linux.rs"]
+mod system;
+#[cfg(target_os = "macos")]
+#[path = "overlay/macos.rs"]
+mod system;
+#[cfg(windows)]
+#[path = "overlay/windows.rs"]
+mod system;
+
+pub use system::*;
+
 use crate::{
     desktop::{Display, Place, bar_place},
+    instance::Ask,
     shared::{Shared, Window, WindowProgram},
     tray::Tray,
     ui::Message,
 };
-use anyhow::{Result, ensure};
-use std::{
-    cell::{Cell, RefCell},
-    ptr::{null, null_mut},
-    time::{Duration, Instant},
-};
+use anyhow::Result;
+use std::time::{Duration, Instant};
 use ueye_iced::headless::HeadlessWindow;
-use windows_sys::{
-    Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, POINT, SIZE, WPARAM},
-        Graphics::Gdi::*,
-        System::LibraryLoader::GetModuleHandleW,
-        UI::{
-            Controls::WM_MOUSELEAVE,
-            HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
-            Input::KeyboardAndMouse::{
-                ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent,
-            },
-            WindowsAndMessaging::*,
-        },
-    },
-    w,
-};
 
-const CLASS: windows_sys::core::PCWSTR = w!("GachaScribe.Subtitles");
-/// Another thread changed what the bar shows.
-const CHANGED: u32 = WM_APP + 1;
-/// A second launch asks this one to open its window.
-const OPEN: u32 = WM_APP + 2;
-const CLOCK: usize = 1;
 /// How often the bar moves while something on it does.
 const FRAME: Duration = Duration::from_millis(33);
 /// How long after the last change its transitions have all ended.
 const SETTLED: Duration = Duration::from_millis(1200);
 
-/// What the window's messages say, for the loop to act on once each has
-/// been answered.
+/// What happened to the bar's window, in its own pixels.
 #[derive(Clone, Copy, Debug)]
 enum Input {
     Moved(i32, i32),
@@ -54,193 +41,70 @@ enum Input {
     Released(i32, i32),
     Wheel(f32),
     Changed,
-    Open,
+    /// A second launch asks this one for something.
+    #[cfg_attr(not(windows), allow(dead_code, reason = "it comes by a socket"))]
+    Asked(Ask),
     Frame,
     Displays,
 }
-thread_local! {
-    static INPUTS: RefCell<Vec<Input>> = const { RefCell::new(Vec::new()) };
-    static CURSOR: Cell<windows_sys::core::PCWSTR> = const { Cell::new(IDC_ARROW) };
+
+/// The system's window the bar is seen through.
+trait Glass {
+    /// The display showing the window the person works in: the game's.
+    fn display(&mut self) -> Result<Display>;
+    /// Makes room for the bar at `place`; it shows with the first picture.
+    fn open(&mut self, display: Display, place: Place) -> Result<()>;
+    /// Shows `drawn`, rows of RGBA already multiplied by their alpha.
+    fn present(&mut self, drawn: &[u8]);
+    fn close(&mut self);
+    /// Keeps the window over the others, or lets them cover it.
+    fn raise(&mut self, topmost: bool);
+    /// Whether [`Input::Frame`] is wanted, one every [`FRAME`].
+    fn pace(&mut self, moving: bool);
+    /// Shows a hand over what can be pressed.
+    fn pointer(&mut self, hand: bool);
 }
 
-/// Asks the instance already running to open its window; false without one.
-pub fn open_running_instance() -> bool {
-    // SAFETY: finds a window by its class and posts to it, or finds none.
-    unsafe {
-        let window = FindWindowW(CLASS, null());
-        if window.is_null() {
-            return false;
-        }
-        let mut process = 0;
-        GetWindowThreadProcessId(window, &mut process);
-        // The person launched this process: it lets the other come forward.
-        AllowSetForegroundWindow(process);
-        PostMessageW(window, OPEN, 0, 0) != 0
-    }
-}
-
-unsafe extern "system" fn answer(
-    window: HWND,
-    message: u32,
-    wparam: WPARAM,
-    lparam: LPARAM,
-) -> LRESULT {
-    let said = |input| {
-        INPUTS.with_borrow_mut(|inputs| inputs.push(input));
-        0
-    };
-    let (x, y) = (
-        (lparam & 0xffff) as i16 as i32,
-        (lparam >> 16 & 0xffff) as i16 as i32,
-    );
-    match message {
-        WM_MOUSEACTIVATE => MA_NOACTIVATE as LRESULT,
-        WM_SETCURSOR => {
-            // SAFETY: loads a system cursor and shows it.
-            unsafe { SetCursor(LoadCursorW(null_mut(), CURSOR.get())) };
-            1
-        }
-        WM_MOUSEMOVE => {
-            let mut leaving = TRACKMOUSEEVENT {
-                cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
-                dwFlags: TME_LEAVE,
-                hwndTrack: window,
-                dwHoverTime: 0,
-            };
-            // SAFETY: the structure outlives the call, which copies it.
-            unsafe { TrackMouseEvent(&mut leaving) };
-            said(Input::Moved(x, y))
-        }
-        WM_MOUSELEAVE => said(Input::Left),
-        WM_LBUTTONDOWN => {
-            // SAFETY: a drag, on the opacity slider, goes on past the bar.
-            unsafe { SetCapture(window) };
-            said(Input::Pressed(x, y))
-        }
-        WM_LBUTTONUP => {
-            // SAFETY: gives back what the press took.
-            unsafe { ReleaseCapture() };
-            said(Input::Released(x, y))
-        }
-        WM_MOUSEWHEEL => said(Input::Wheel(
-            (wparam >> 16 & 0xffff) as i16 as f32 / WHEEL_DELTA as f32,
-        )),
-        CHANGED => said(Input::Changed),
-        OPEN => said(Input::Open),
-        WM_TIMER => said(Input::Frame),
-        WM_DISPLAYCHANGE | WM_DPICHANGED | WM_SETTINGCHANGE => said(Input::Displays),
-        // SAFETY: the arguments are the system's own.
-        _ => unsafe { DefWindowProcW(window, message, wparam, lparam) },
-    }
-}
-
-/// Runs the bar and the tray on a thread of their own until the application
-/// quits. `Err` when the bar's window cannot be created.
-pub fn start(shared: Shared) -> Result<std::thread::JoinHandle<()>> {
-    let (ready, opened) = std::sync::mpsc::channel();
-    let thread = std::thread::Builder::new()
-        .name("subtitles".into())
-        // Views are built by recursion, as on the main thread.
-        .stack_size(8 << 20)
-        .spawn(move || match Bar::new(shared) {
-            Ok(mut bar) => {
-                let _ = ready.send(Ok(()));
-                bar.run();
+/// The parts of a picture that are not clear, as [left, top, right, bottom]:
+/// where the pointer is the bar's.
+#[cfg_attr(
+    not(target_os = "linux"),
+    allow(
+        dead_code,
+        reason = "the system reads the pixels, or the pointer is asked for"
+    )
+)]
+fn solid(drawn: &[u8], width: usize) -> Vec<[i32; 4]> {
+    let mut parts: Vec<[i32; 4]> = Vec::new();
+    // The parts the row above ends on: a row like it makes them taller.
+    let mut above = 0..0;
+    for (y, row) in drawn.chunks_exact(width.max(1) * 4).enumerate() {
+        let mut spans: Vec<[i32; 2]> = Vec::new();
+        for (x, pixel) in row.as_chunks::<4>().0.iter().enumerate() {
+            let x = x as i32;
+            match spans.last_mut() {
+                _ if pixel[3] == 0 => {}
+                Some(span) if span[1] == x => span[1] = x + 1,
+                _ => spans.push([x, x + 1]),
             }
-            Err(error) => drop(ready.send(Err(error))),
-        })?;
-    opened.recv()??;
-    Ok(thread)
-}
-
-/// The display showing the window the person works in: the game's.
-fn display_in_use() -> Display {
-    let mut info = MONITORINFO {
-        cbSize: size_of::<MONITORINFO>() as u32,
-        ..Default::default()
-    };
-    let (mut dpi, mut same) = (96, 0);
-    // SAFETY: every pointer is to a local of the type the call fills.
-    unsafe {
-        let monitor = MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTOPRIMARY);
-        GetMonitorInfoW(monitor, &mut info);
-        GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut same);
-    }
-    let area = info.rcWork;
-    Display {
-        area: [area.left, area.top, area.right, area.bottom],
-        scale: dpi as f32 / 96.0,
-    }
-}
-
-/// The pixels the system shows the bar with.
-struct Pixels {
-    context: HDC,
-    bitmap: HBITMAP,
-    before: HGDIOBJ,
-    bytes: *mut u8,
-    size: [i32; 2],
-}
-impl Pixels {
-    fn new(size: [i32; 2]) -> Result<Self> {
-        let info = BITMAPINFO {
-            bmiHeader: BITMAPINFOHEADER {
-                biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: size[0],
-                // Rows from the top.
-                biHeight: -size[1],
-                biPlanes: 1,
-                biBitCount: 32,
-                biCompression: BI_RGB,
-                ..Default::default()
-            },
-            ..Default::default()
-        };
-        let mut bytes = null_mut();
-        // SAFETY: the bitmap's memory is the system's, alive until Drop.
-        unsafe {
-            let bitmap =
-                CreateDIBSection(null_mut(), &info, DIB_RGB_COLORS, &mut bytes, null_mut(), 0);
-            ensure!(!bitmap.is_null(), "Image des sous-titres impossible");
-            let context = CreateCompatibleDC(null_mut());
-            let before = SelectObject(context, bitmap as HGDIOBJ);
-            Ok(Self {
-                context,
-                bitmap,
-                before,
-                bytes: bytes.cast(),
-                size,
-            })
+        }
+        let y = y as i32;
+        let alike = above.len() == spans.len()
+            && parts[above.clone()]
+                .iter()
+                .zip(&spans)
+                .all(|(part, span)| [part[0], part[2]] == *span);
+        if alike {
+            for part in &mut parts[above.clone()] {
+                part[3] = y + 1;
+            }
+        } else {
+            let first = parts.len();
+            parts.extend(spans.iter().map(|[left, right]| [*left, y, *right, y + 1]));
+            above = first..parts.len();
         }
     }
-    /// Takes `drawn`, rows of RGBA already multiplied by their alpha, as the
-    /// system's BGRA.
-    fn take(&mut self, drawn: &[u8]) {
-        let length = self.size[0] as usize * self.size[1] as usize * 4;
-        if drawn.len() != length {
-            return;
-        }
-        // SAFETY: the section holds exactly `length` bytes, only used here.
-        let shown = unsafe { std::slice::from_raw_parts_mut(self.bytes, length) };
-        for (to, from) in shown
-            .as_chunks_mut::<4>()
-            .0
-            .iter_mut()
-            .zip(drawn.as_chunks::<4>().0)
-        {
-            to.copy_from_slice(&[from[2], from[1], from[0], from[3]]);
-        }
-    }
-}
-impl Drop for Pixels {
-    fn drop(&mut self) {
-        // SAFETY: gives back what `new` created, in the reverse order.
-        unsafe {
-            SelectObject(self.context, self.before);
-            DeleteDC(self.context);
-            DeleteObject(self.bitmap as HGDIOBJ);
-        }
-    }
+    parts
 }
 
 /// The bar while it is shown.
@@ -248,104 +112,57 @@ struct Shown {
     surface: HeadlessWindow<WindowProgram>,
     display: Display,
     place: Place,
-    pixels: Pixels,
     /// How many frames of the surface the screen has seen.
     frames: Option<u64>,
     /// When its clock was last moved on, and when it may stand still.
     moved: Instant,
     settles: Instant,
 }
-struct Bar {
+struct Bar<G: Glass> {
     shared: Shared,
-    window: HWND,
+    glass: G,
     tray: Option<Tray>,
     shown: Option<Shown>,
     topmost: bool,
     recording: bool,
 }
-impl Bar {
-    fn new(shared: Shared) -> Result<Self> {
-        // SAFETY: registers a class whose procedure is `answer`, then creates
-        // a hidden window of it on this thread.
-        let window = unsafe {
-            let instance = GetModuleHandleW(null());
-            RegisterClassW(&WNDCLASSW {
-                lpfnWndProc: Some(answer),
-                hInstance: instance,
-                lpszClassName: CLASS,
-                ..Default::default()
-            });
-            CreateWindowExW(
-                WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
-                CLASS,
-                w!("GachaScribe · sous-titres"),
-                WS_POPUP,
-                0,
-                0,
-                1,
-                1,
-                null_mut(),
-                null_mut(),
-                instance,
-                null(),
-            )
-        };
-        ensure!(
-            !window.is_null(),
-            "Fenêtre des sous-titres impossible : {}",
-            std::io::Error::last_os_error()
-        );
-        let address = window as isize;
-        shared.on_change(Window::Bar, move || {
-            // SAFETY: posts to a window, or to none once it is gone.
-            unsafe { PostMessageW(address as HWND, CHANGED, 0, 0) };
-        });
+impl<G: Glass> Bar<G> {
+    /// The bar behind `glass`, and the tray's icon, which lives on its thread.
+    fn new(shared: Shared, glass: G) -> Self {
         let tray = Tray::new(shared.clone())
             .inspect_err(|error| {
                 shared.lock().notice = format!("Zone de notification indisponible : {error:#}");
             })
             .ok();
-        Ok(Self {
+        Self {
             shared,
-            window,
+            glass,
             tray,
             shown: None,
             topmost: true,
             recording: false,
-        })
-    }
-    fn run(&mut self) {
-        self.reconcile();
-        let mut message = MSG::default();
-        // SAFETY: this thread's own message loop.
-        while unsafe { GetMessageW(&mut message, null_mut(), 0, 0) } > 0 {
-            unsafe {
-                TranslateMessage(&message);
-                DispatchMessageW(&message);
-            }
-            let inputs = INPUTS.take();
-            if inputs.is_empty() {
-                continue;
-            }
-            for input in inputs {
-                self.hear(input);
-            }
-            if self.shared.lock().quitting {
-                break;
-            }
-            self.reconcile();
-            self.present();
         }
-        self.hide();
-        // The icon would otherwise stay until the pointer passes over it.
-        self.tray = None;
-        // SAFETY: the window is this thread's.
-        unsafe { DestroyWindow(self.window) };
+    }
+    /// Takes in what happened and shows what came of it; false once the
+    /// application quits.
+    fn turn(&mut self, inputs: Vec<Input>) -> bool {
+        for input in inputs {
+            self.hear(input);
+        }
+        if self.shared.lock().quitting {
+            self.hide();
+            // The icon would otherwise stay until the pointer passes over it.
+            self.tray = None;
+            return false;
+        }
+        self.reconcile();
+        self.present();
+        true
     }
     fn hear(&mut self, input: Input) {
         use iced::{Event, mouse};
         match input {
-            Input::Open => return self.shared.act(None, Message::OpenMain),
+            Input::Asked(ask) => return self.shared.act(None, ask.message()),
             // Found again where the display now is.
             Input::Displays => return self.hide(),
             _ => {}
@@ -389,15 +206,13 @@ impl Bar {
                 shown.surface.wake();
                 return;
             }
-            Input::Frame | Input::Open | Input::Displays => return,
+            Input::Frame | Input::Asked(_) | Input::Displays => return,
         };
         for event in events.into_iter().flatten() {
             shown.surface.send(&Event::Mouse(event));
         }
-        CURSOR.set(match shown.surface.mouse_interaction() {
-            mouse::Interaction::Pointer => IDC_HAND,
-            _ => IDC_ARROW,
-        });
+        let hand = shown.surface.mouse_interaction() == mouse::Interaction::Pointer;
+        self.glass.pointer(hand);
     }
     /// Shows, moves or hides the bar as the application now has it.
     fn reconcile(&mut self) {
@@ -424,39 +239,18 @@ impl Bar {
         }
         if topmost != self.topmost {
             self.topmost = topmost;
-            let level = if topmost {
-                HWND_TOPMOST
-            } else {
-                HWND_NOTOPMOST
-            };
-            // SAFETY: only the window's level changes.
-            unsafe {
-                SetWindowPos(
-                    self.window,
-                    level,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-                )
-            };
+            self.glass.raise(topmost);
         }
         if let Some(shown) = &mut self.shown {
             let place = bar_place(shown.display, bottom);
             if place != shown.place {
                 shown.place = place;
                 shown.frames = None;
-            }
-            let moving = Instant::now() < shown.settles;
-            // SAFETY: a timer of this window, replaced or absent.
-            unsafe {
-                if moving {
-                    SetTimer(self.window, CLOCK, FRAME.as_millis() as u32, None);
-                } else {
-                    KillTimer(self.window, CLOCK);
+                if let Err(error) = self.glass.open(shown.display, place) {
+                    eprintln!("BAR_ERROR {error:#}");
                 }
             }
+            self.glass.pace(Instant::now() < shown.settles);
             return;
         }
         if let Err(error) = self.show(bottom) {
@@ -466,39 +260,29 @@ impl Bar {
         }
     }
     fn show(&mut self, bottom: bool) -> Result<()> {
-        let display = display_in_use();
+        let display = self.glass.display()?;
         let place = bar_place(display, bottom);
+        self.glass.open(display, place)?;
         let program = WindowProgram {
             shared: self.shared.clone(),
             window: Window::Bar,
         };
-        let surface = crate::design::bar_surface(program, place.size);
         let now = Instant::now();
         self.shown = Some(Shown {
-            surface,
+            surface: crate::design::bar_surface(program, place.size),
             display,
             place,
-            pixels: Pixels::new(place.pixels(display.scale))?,
             frames: None,
             moved: now,
             settles: now + SETTLED,
         });
-        self.present();
-        // SAFETY: shown where it was presented, without taking the focus.
-        unsafe {
-            SetTimer(self.window, CLOCK, FRAME.as_millis() as u32, None);
-            ShowWindow(self.window, SW_SHOWNOACTIVATE)
-        };
+        self.glass.pace(true);
         Ok(())
     }
     fn hide(&mut self) {
         if self.shown.take().is_some() {
-            CURSOR.set(IDC_ARROW);
-            // SAFETY: the window is this thread's.
-            unsafe {
-                KillTimer(self.window, CLOCK);
-                ShowWindow(self.window, SW_HIDE)
-            };
+            self.glass.pace(false);
+            self.glass.close();
         }
     }
     /// Puts the surface's last frame on screen, when the screen has not seen it.
@@ -506,32 +290,28 @@ impl Bar {
         let Some(shown) = &mut self.shown else { return };
         let stats = shown.surface.frame_stats();
         let frames = stats.ui_pass_count + stats.paint_only_frame_count;
-        if shown.frames.replace(frames) == Some(frames) {
-            return;
+        if shown.frames.replace(frames) != Some(frames) {
+            let drawn = shown.surface.screenshot_at_scale(shown.display.scale);
+            self.glass.present(&drawn);
         }
-        let drawn = shown.surface.screenshot_at_scale(shown.display.scale);
-        shown.pixels.take(&drawn);
-        let [x, y] = shown.place.at;
-        let [cx, cy] = shown.pixels.size;
-        let blend = BLENDFUNCTION {
-            BlendOp: AC_SRC_OVER as u8,
-            BlendFlags: 0,
-            SourceConstantAlpha: 255,
-            AlphaFormat: AC_SRC_ALPHA as u8,
-        };
-        // SAFETY: every pointer is to a value alive through the call.
-        unsafe {
-            UpdateLayeredWindow(
-                self.window,
-                null_mut(),
-                &POINT { x, y },
-                &SIZE { cx, cy },
-                shown.pixels.context,
-                &POINT { x: 0, y: 0 },
-                0,
-                &blend,
-                ULW_ALPHA,
-            )
-        };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::solid;
+
+    #[test]
+    fn the_pointer_is_the_bars_only_where_it_is_painted() {
+        // Two rows alike, one apart, one clear.
+        let rows = ["xx..x", "xx..x", ".xxx.", "....."];
+        let drawn: Vec<u8> = rows
+            .iter()
+            .flat_map(|row| row.bytes())
+            .flat_map(|pixel| [0, 0, 0, if pixel == b'x' { 9 } else { 0 }])
+            .collect();
+        let parts = [[0, 0, 2, 2], [4, 0, 5, 2], [1, 2, 4, 3]];
+        assert_eq!(solid(&drawn, 5), parts);
+        assert!(solid(&[0; 80], 5).is_empty());
     }
 }

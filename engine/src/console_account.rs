@@ -1,6 +1,7 @@
 //! The Tracel Console sign-in GachaScribe keeps for itself: made by code on
 //! the Console's page, renewed by the Console's clients, and stored protected
-//! by Windows for the current user. No other application's sign-in is read.
+//! by Windows for the current user, elsewhere in a file only that user reads.
+//! No other application's sign-in is read.
 use metabolic_console::{ConsoleCredentials, StoredSignIn};
 use serde::{Deserialize, Serialize};
 use std::fs::File;
@@ -11,10 +12,6 @@ use tracel::console::{
     AccessToken, ConsoleError, DeviceApproval, DeviceLogin, RefreshToken, SessionStore,
     SessionStoreError, StoredAppSession, env_from_environment,
 };
-use windows_sys::Win32::Foundation::LocalFree;
-use windows_sys::Win32::Security::Cryptography::{
-    CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
-};
 
 /// The client GachaScribe signs in as: the Console lets in only the clients
 /// it knows, and Track signs in as this one too.
@@ -23,6 +20,12 @@ const CLIENT_ID: &str = "tracel-cli";
 /// What a `slow_down` adds to the wait between polls, as the device flow
 /// prescribes.
 const SLOW_DOWN: Duration = Duration::from_secs(5);
+
+/// The sign-in's file, named after what protects it.
+#[cfg(windows)]
+const FILE: &str = "console-account.dpapi";
+#[cfg(not(windows))]
+const FILE: &str = "console-account.json";
 
 /// The sign-in's file and the lock its renewals hold.
 pub struct ConsoleAccount {
@@ -43,7 +46,7 @@ impl ConsoleAccount {
     /// The sign-in kept under `home`.
     pub fn kept_in(home: &Path) -> Self {
         Self {
-            file: home.join("console-account.dpapi"),
+            file: home.join(FILE),
             lock: home.join("console-account.lock"),
         }
     }
@@ -128,7 +131,7 @@ impl SessionStore for ConsoleAccount {
         })
         .map_err(store_failure)?;
         let partial = self.file.with_extension("partial");
-        std::fs::write(&partial, protect(&written, Protection::Apply)?).map_err(store_failure)?;
+        write_private(&partial, &protect(&written, Protection::Apply)?).map_err(store_failure)?;
         std::fs::rename(&partial, &self.file).map_err(store_failure)
     }
 
@@ -167,6 +170,22 @@ fn sign_in_failure(error: ConsoleError) -> String {
     }
 }
 
+/// Writes a file that only the current user can read, from its first byte.
+fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut options = File::options();
+    options.write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        // A leftover could be readable by others: the file is always new.
+        let _ = std::fs::remove_file(path);
+        options.create_new(true).mode(0o600);
+    }
+    #[cfg(not(unix))]
+    options.create(true).truncate(true);
+    std::io::Write::write_all(&mut options.open(path)?, bytes)
+}
+
 /// Whether Windows' protection is put on or taken off.
 #[derive(Clone, Copy)]
 enum Protection {
@@ -174,8 +193,21 @@ enum Protection {
     Remove,
 }
 
-/// `bytes` with Windows' protection for the current user applied or removed.
+/// `bytes` as they are: elsewhere than on Windows, the file's permissions
+/// protect them.
+#[cfg(not(windows))]
 fn protect(bytes: &[u8], protection: Protection) -> Result<Vec<u8>, SessionStoreError> {
+    match protection {
+        Protection::Apply | Protection::Remove => Ok(bytes.to_vec()),
+    }
+}
+/// `bytes` with Windows' protection for the current user applied or removed.
+#[cfg(windows)]
+fn protect(bytes: &[u8], protection: Protection) -> Result<Vec<u8>, SessionStoreError> {
+    use windows_sys::Win32::Foundation::LocalFree;
+    use windows_sys::Win32::Security::Cryptography::{
+        CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
+    };
     let input = CRYPT_INTEGER_BLOB {
         cbData: u32::try_from(bytes.len()).map_err(store_failure)?,
         pbData: bytes.as_ptr().cast_mut(),
@@ -231,7 +263,7 @@ mod tests {
     }
 
     #[test]
-    fn a_sign_in_round_trips_and_its_file_shows_no_token() {
+    fn a_sign_in_round_trips_and_its_file_is_the_users_alone() {
         let home = tempfile::tempdir().unwrap();
         let account = ConsoleAccount::kept_in(home.path());
         assert!(!account.signed_in());
@@ -240,8 +272,17 @@ mod tests {
 
         assert!(account.load().unwrap() == Some(session("test-access")));
         assert!(account.signed_in());
-        let kept = std::fs::read(&account.file).unwrap();
-        assert!(!kept.windows(4).any(|window| window == b"test"));
+        #[cfg(windows)]
+        {
+            let kept = std::fs::read(&account.file).unwrap();
+            assert!(!kept.windows(4).any(|window| window == b"test"));
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            let mode = account.file.metadata().unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
         account.clear().unwrap();
         assert!(account.load().unwrap().is_none());
     }

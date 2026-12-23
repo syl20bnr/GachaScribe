@@ -9,7 +9,12 @@ github/tracel/ueye
 ```
 
 The application and the browser reader build on whatever that Ueye checkout
-holds. The Rust version is the one in `Cargo.toml`, with the MSVC build tools.
+holds. The Rust version is the one in `Cargo.toml`.
+Windows needs the MSVC build tools, macOS those of Xcode, and Ubuntu or Debian:
+
+```sh
+sudo apt-get install pkg-config libasound2-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev
+```
 
 ```powershell
 xtask run                     # build and run, engine included
@@ -21,6 +26,7 @@ xtask test unit
 xtask validate                # audit, format, lint, typos and tests
 xtask icons                   # draw the icons again from src/quill.rs and assets/brand
 xtask web build --release     # the browser reader, into web/dist
+xtask bundle                  # the optimized application, in target/GachaScribe
 ```
 
 Without the installed `xtask` wrapper, `cargo xtask` takes the same arguments.
@@ -60,18 +66,28 @@ xtask run --without-engine -- --preview C:\Temp\bar.png --mini --preview-state r
 | `--preview-words`, `--preview-dictionary-query nihao` | The dictionary |
 | `--preview-audio SAVED.wav` | The spectrum of an existing mono recording |
 
+## One part, three systems
+
+| | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| Sound of the computer | WASAPI loopback | Core Audio tap, 14.6 or later | The monitor of the PulseAudio or PipeWire output |
+| Subtitle bar | Layered window | Floating panel | Layer shell on Wayland, else an X11 window |
+| Shortcuts | `global-hotkey` | `global-hotkey` | `global-hotkey` on X11, the desktop portal on Wayland |
+| Sign-ins | DPAPI | A file only you can read | A file only you can read |
+| Graphics card | Vulkan | Metal | Vulkan |
+
 ## Other tools
 
 - `--transcribe AUDIO.wav` prints what the installed Whisper hears. It uses the
   graphics card.
-- `--record OUTPUT.wav` records the sound Windows plays until `OUTPUT.stop`
+- `--record OUTPUT.wav` records the sound the computer plays until `OUTPUT.stop`
   exists, for at most 90 seconds.
 - `--serve-library --library-fixture` serves two example phrases to the browser.
 
 One test plays a quiet tone and records it back. It is ignored unless named:
 
 ```powershell
-cargo test --locked windows_loopback -- --ignored --nocapture
+cargo test --locked loopback_records -- --ignored --nocapture
 ```
 
 [AGENTS.md](../AGENTS.md) holds the rules for working here,

@@ -1,31 +1,52 @@
-//! The icon in the system tray, and its menu. It lives on the thread that
-//! creates it, which must dispatch window messages.
+//! The icon in the notification area, or the menu bar, and its menu. It lives
+//! on the thread that creates it: on Windows one that dispatches window
+//! messages, on macOS the main one.
 use crate::{APP_NAME, shared::Shared, ui::Message};
+use std::sync::Arc;
 use tray_icon::{
     Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent,
     menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
 };
-use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON};
-
-/// The icons' numbers in the executable's resources (`gachascribe.rc`).
-const RESTING: u16 = 2;
-const RECORDING: u16 = 3;
 
 pub struct Tray {
     icon: TrayIcon,
     recording: bool,
 }
-/// The icon numbered `ordinal`, at the size the tray shows: the resource
-/// holds one drawn for each.
-fn drawn(ordinal: u16) -> anyhow::Result<Icon> {
+/// The icon as the executable's resources hold it (`gachascribe.rc`), at the
+/// size the tray shows: there is one drawn for each.
+#[cfg(windows)]
+fn drawn(recording: bool) -> anyhow::Result<Icon> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON};
     // SAFETY: reads a system setting.
     let side = unsafe { GetSystemMetrics(SM_CXSMICON) }.max(16) as u32;
+    let ordinal = if recording { 3 } else { 2 };
     Ok(Icon::from_resource(ordinal, Some((side, side)))?)
+}
+/// The icon at 64 pixels: the system reduces it.
+#[cfg(not(windows))]
+fn drawn(recording: bool) -> anyhow::Result<Icon> {
+    let picture: &[u8] = if recording {
+        include_bytes!("../assets/brand/gachascribe-tray-recording.png")
+    } else {
+        include_bytes!("../assets/brand/gachascribe-tray.png")
+    };
+    let mut reader = png::Decoder::new(std::io::Cursor::new(picture)).read_info()?;
+    let (width, height) = (reader.info().width, reader.info().height);
+    let mut pixels = vec![0; width as usize * height as usize * 4];
+    let read = reader.next_frame(&mut pixels)?;
+    anyhow::ensure!(read.buffer_size() == pixels.len(), "icône RGBA attendue");
+    Ok(Icon::from_rgba(pixels, width, height)?)
 }
 impl Tray {
     pub fn new(shared: Shared) -> anyhow::Result<Self> {
         let open = MenuItem::new(format!("Ouvrir {APP_NAME}"), true, None);
-        let bar = MenuItem::new("Afficher / masquer les sous-titres\tCtrl+F9", true, None);
+        // Only Windows aligns what follows a tab, as its own shortcuts.
+        let shortcut = if cfg!(windows) { "\tCtrl+F9" } else { "" };
+        let bar = MenuItem::new(
+            format!("Afficher / masquer les sous-titres{shortcut}"),
+            true,
+            None,
+        );
         let capture = MenuItem::new("Démarrer / arrêter la capture", true, None);
         let quit = MenuItem::new("Quitter", true, None);
         let menu = Menu::new();
@@ -43,17 +64,19 @@ impl Tray {
             (quit.id().clone(), Message::Quit),
         ];
         let from_menu = shared.clone();
-        MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+        MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
             if let Some((_, message)) = chosen.iter().find(|(id, _)| *id == event.id) {
                 from_menu.act(None, message.clone());
             }
-        }));
+        })));
         TrayIconEvent::set_event_handler(Some(move |event| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
                 ..
             } = event
+                // In the menu bar a click opens the menu.
+                && !cfg!(target_os = "macos")
             {
                 shared.act(None, Message::OpenMain);
             }
@@ -61,9 +84,9 @@ impl Tray {
         Ok(Self {
             icon: TrayIconBuilder::new()
                 .with_menu(Box::new(menu))
-                .with_menu_on_left_click(false)
+                .with_menu_on_left_click(cfg!(target_os = "macos"))
                 .with_tooltip(APP_NAME)
-                .with_icon(drawn(RESTING)?)
+                .with_icon(drawn(false)?)
                 .build()?,
             recording: false,
         })
@@ -73,11 +96,11 @@ impl Tray {
             return;
         }
         self.recording = recording;
-        let (ordinal, tooltip) = match recording {
-            true => (RECORDING, format!("{APP_NAME} · enregistrement en cours")),
-            false => (RESTING, APP_NAME.to_string()),
+        let tooltip = match recording {
+            true => format!("{APP_NAME} · enregistrement en cours"),
+            false => APP_NAME.to_string(),
         };
-        match drawn(ordinal) {
+        match drawn(recording) {
             Ok(icon) => drop(self.icon.set_icon(Some(icon))),
             Err(error) => eprintln!("TRAY_ICON_ERROR {error:#}"),
         }

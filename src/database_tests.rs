@@ -357,6 +357,8 @@ fn custom_roots_external_notebooks_and_case_variants_remain_explicit() {
         b"<html><body>External untouched</body></html>"
     );
     assert!(!temp.path().join("GachaScribe").exists());
+    // Windows alone writes the same folder in several cases.
+    #[cfg(windows)]
     assert_eq!(
         storage::relative_to(
             Path::new(r"c:\DATA\ECLATS\captures\a.wav"),

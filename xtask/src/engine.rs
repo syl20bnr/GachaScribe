@@ -7,7 +7,10 @@ use std::{
     process::Command,
 };
 
-const EXECUTABLE: &str = "gachascribe-engine.exe";
+/// The file `cargo build` makes of the program called `name`.
+pub fn executable(name: &str) -> String {
+    format!("{name}{}", std::env::consts::EXE_SUFFIX)
+}
 
 pub fn succeed(command: &mut Command) -> anyhow::Result<()> {
     let status = command
@@ -26,7 +29,12 @@ pub fn install(root: &Path, folder: &Path) -> anyhow::Result<()> {
         "--target-dir",
         "target",
     ]))?;
-    copy(&engine.join("target/release").join(EXECUTABLE), folder)?;
+    copy(
+        &engine
+            .join("target/release")
+            .join(executable("gachascribe-engine")),
+        folder,
+    )?;
     Ok(())
 }
 /// Copies `file` into `folder`, unless the same one is there: a running

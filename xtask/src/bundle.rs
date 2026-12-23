@@ -18,7 +18,10 @@ pub fn handle(_: BundleArgs) -> anyhow::Result<()> {
             .arg("--target-dir")
             .arg(&target),
     )?;
-    let application = engine::copy(&target.join("release/gachascribe.exe"), &folder)?;
+    let built = target
+        .join("release")
+        .join(engine::executable("gachascribe"));
+    let application = engine::copy(&built, &folder)?;
     engine::install(root, &folder)?;
     println!("{}", application.display());
     Ok(())

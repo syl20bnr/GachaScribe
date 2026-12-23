@@ -78,7 +78,7 @@ impl Service {
             starting: false,
             realtime: false,
             device: String::new(),
-            message: "Prêt à capturer la sortie audio Windows.".into(),
+            message: "Prêt à capturer le son de l’ordinateur.".into(),
             error: None,
             busy: None,
             paused: settings.paused,

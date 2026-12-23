@@ -12,6 +12,15 @@ use std::{
     thread::{self, JoinHandle},
     time::Duration,
 };
+/// The reader beside the installed application, or in its macOS bundle.
+fn installed_reader() -> Option<PathBuf> {
+    let executable = std::env::current_exe().ok()?;
+    let folder = executable.parent()?;
+    ["web", "../Resources/web"]
+        .into_iter()
+        .map(|reader| folder.join(reader))
+        .find(|reader| reader.join("index.html").is_file())
+}
 pub struct Server {
     pub url: String,
     stop: Arc<AtomicBool>,
@@ -21,6 +30,7 @@ impl Server {
     pub fn start(root: PathBuf) -> Result<Self> {
         let dist = std::env::var_os("GACHASCRIBE_WEB_DIR")
             .map(PathBuf::from)
+            .or_else(installed_reader)
             .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("web/dist"));
         Self::start_at(root, dist)
     }

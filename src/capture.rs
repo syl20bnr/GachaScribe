@@ -49,6 +49,40 @@ impl Drop for Session {
     }
 }
 
+/// What the computer plays, as a device to record: its name and its format.
+/// Never a microphone.
+#[cfg(not(target_os = "linux"))]
+fn played() -> Result<(cpal::Device, String, cpal::SupportedStreamConfig)> {
+    // An input stream built on an output device records what it plays: WASAPI's
+    // loopback on Windows, a tap on the system's sound on macOS.
+    let device = cpal::default_host()
+        .default_output_device()
+        .context("Aucune sortie audio disponible")?;
+    let name = device.description()?.name().to_string();
+    let supported = device.default_output_config()?;
+    Ok((device, name, supported))
+}
+/// PulseAudio, and PipeWire in its place, give each output a source that hears
+/// it: its monitor.
+#[cfg(target_os = "linux")]
+fn played() -> Result<(cpal::Device, String, cpal::SupportedStreamConfig)> {
+    let host = cpal::host_from_id(cpal::HostId::PulseAudio)
+        .context("La capture demande PipeWire (avec pipewire-pulse) ou PulseAudio")?;
+    let output = host
+        .default_output_device()
+        .context("Aucune sortie audio disponible")?;
+    let monitor = cpal::DeviceId::new(
+        cpal::HostId::PulseAudio,
+        format!("{}.monitor", output.id()?.id()),
+    );
+    let device = host
+        .devices()?
+        .find(|device| device.id().is_ok_and(|id| id == monitor))
+        .context("Cette sortie audio ne peut pas être enregistrée")?;
+    let name = output.description()?.name().to_string();
+    let supported = device.default_input_config()?;
+    Ok((device, name, supported))
+}
 fn record(
     path: PathBuf,
     stop: Arc<AtomicBool>,
@@ -56,14 +90,7 @@ fn record(
     volume: f32,
     live: bool,
 ) -> Result<CaptureResult> {
-    let host = cpal::default_host();
-    // On Windows CPAL enables AUDCLNT_STREAMFLAGS_LOOPBACK for an input
-    // stream built on a render endpoint. Never ask for an input device.
-    let device = host
-        .default_output_device()
-        .context("Aucune sortie audio Windows disponible")?;
-    let name = device.description()?.name().to_string();
-    let supported = device.default_output_config()?;
+    let (device, name, supported) = played()?;
     let config: cpal::StreamConfig = supported.config();
     let channels = config.channels as usize;
     let (samples_tx, samples_rx) = mpsc::sync_channel::<Vec<f32>>(16);
@@ -227,8 +254,8 @@ mod tests {
         assert!(ends_capture(ErrorKind::StreamInvalidated));
     }
     #[test]
-    #[ignore = "plays a quiet test tone on the actual Windows render device"]
-    fn windows_loopback_records_render_tone_without_notification_cues() {
+    #[ignore = "plays a quiet test tone on the actual output"]
+    fn loopback_records_render_tone_without_notification_cues() {
         let root = std::env::var_os("GACHASCRIBE_QA_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| std::env::temp_dir().join("gachascribe-qa"));

@@ -193,7 +193,7 @@ fn speak(text: &str, slow: bool) -> Result<(), String> {
     let voice = synth.get_voices().iter().filter_map(|v|v.dyn_into::<web_sys::SpeechSynthesisVoice>().ok())
         .filter(|v|matches!(v.lang().to_lowercase().as_str(),"zh-cn"|"zh-tw"|"zh-hans"|"zh-hant"|"cmn-hans-cn"|"cmn-hant-tw"))
         .min_by_key(|v|!matches!(v.lang().to_lowercase().as_str(),"zh-cn"|"zh-hans"|"cmn-hans-cn"))
-        .ok_or("Aucune voix mandarine disponible. Activez une voix chinoise dans Edge ou Windows, puis réessayez.")?;
+        .ok_or("Aucune voix mandarine disponible. Activez une voix chinoise dans le navigateur ou le système, puis réessayez.")?;
     utterance.set_voice(Some(&voice));
     synth.cancel();
     synth.speak(&utterance);

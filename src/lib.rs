@@ -11,6 +11,7 @@ mod desktop;
 mod dictionary;
 mod hotkeys;
 mod inference;
+mod instance;
 mod library_server;
 mod main_view;
 mod main_window;
@@ -44,20 +45,24 @@ use ui::Message;
 
 /// The application's display name; persisted data and OAuth identities stay compatible.
 pub const APP_NAME: &str = "GachaScribe";
+/// The name desktops know it by, as its Linux desktop entry and macOS bundle do.
+pub const APP_ID: &str = "io.github.syl20bnr.GachaScribe";
 /// What runs without a window: its errors are written, not shown.
-const TOOLS: [&str; 5] = [
+const TOOLS: [&str; 7] = [
     "--record",
     "--transcribe",
     "--preview",
     "--migrate-storage",
     "--serve-library",
+    "--toggle-capture",
+    "--toggle-bar",
 ];
 
 /// Whether `arguments` ask for a diagnostic rather than the application.
 pub fn is_tool(arguments: &[String]) -> bool {
     arguments.iter().any(|a| TOOLS.contains(&a.as_str()))
 }
-/// Records what Windows plays into `output` until a file of the same name
+/// Records what the computer plays into `output` until a file of the same name
 /// ending in `.stop` appears.
 fn record(output: &str) -> Result<()> {
     let path = PathBuf::from(output);
@@ -171,6 +176,11 @@ pub fn run(arguments: &[String]) -> Result<()> {
     if has("--record") {
         return record(value("--record").context("Usage : --record OUTPUT.wav")?);
     }
+    let ask = instance::Ask::of(arguments);
+    if ask != instance::Ask::Open {
+        anyhow::ensure!(instance::ask(ask), "{APP_NAME} n’est pas ouvert");
+        return Ok(());
+    }
     let preview = Preview::asked(arguments);
     let fixture = has("--library-fixture");
     let root_guard = if preview.is_some() || fixture {
@@ -179,7 +189,7 @@ pub fn run(arguments: &[String]) -> Result<()> {
         )?
     } else {
         match migration::Root::prepare() {
-            Err(_) if !is_tool(arguments) && overlay::open_running_instance() => return Ok(()),
+            Err(_) if !is_tool(arguments) && instance::ask(ask) => return Ok(()),
             prepared => prepared?,
         }
     };
@@ -220,16 +230,9 @@ pub fn run(arguments: &[String]) -> Result<()> {
     let app = ui::Application::new(root, config)?;
     open(app, has("--mini"), has("--background"))
 }
-/// Runs the application until it quits: the bar and the tray on a thread of
-/// their own, the main window on this one.
+/// Runs the application until it quits: its main window on this thread, the bar
+/// and the tray on one of their own where the system allows it.
 fn open(mut app: ui::Application, mini: bool, background: bool) -> Result<()> {
-    // SAFETY: before any window. Refused when already set, as by a manifest.
-    unsafe {
-        use windows_sys::Win32::UI::HiDpi::{
-            DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext,
-        };
-        SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    }
     if !background {
         app.bar_shown = mini || app.desktop.mini;
         app.main_shown = !app.bar_shown;
@@ -238,16 +241,68 @@ fn open(mut app: ui::Application, mini: bool, background: bool) -> Result<()> {
     let shared = Shared::new(app);
     let bar = shared.clone();
     let toggle = move || bar.act(None, Message::ToggleBar);
-    let hotkeys =
-        hotkeys::Hotkeys::new(hotkey, commands, Some(("Ctrl+F9".into(), Arc::new(toggle))))?;
-    let overlay = overlay::start(shared.clone())?;
+    let bar_key: hotkeys::BarShortcut = Some(("Ctrl+F9".into(), Arc::new(toggle)));
+    #[cfg(unix)]
+    let _listener = {
+        let root = shared.lock().root.clone();
+        instance::Listener::start(&root, shared.clone())
+            .inspect_err(|error| eprintln!("INSTANCE_ERROR {error:#}"))
+            .ok()
+    };
+    let ran = run_windows(&shared, hotkey, commands, bar_key);
+    // The windows may still hold the application: its end is not theirs.
+    shared.act(None, Message::Quit);
+    shared.lock().service.stop();
+    ran
+}
+/// Follows the shortcuts and the service until the application quits.
+fn follow(shared: &Shared, hotkeys: hotkeys::Hotkeys) -> std::thread::JoinHandle<()> {
     let followed = shared.clone();
-    let follow = std::thread::spawn(move || followed.follow(hotkeys));
-    let ran = main_window::run(shared.clone());
+    std::thread::spawn(move || followed.follow(hotkeys))
+}
+#[cfg(not(target_os = "macos"))]
+fn run_windows(
+    shared: &Shared,
+    hotkey: String,
+    commands: std::sync::mpsc::Sender<service::Command>,
+    bar_key: hotkeys::BarShortcut,
+) -> Result<()> {
+    // SAFETY: before any window. Refused when already set, as by a manifest.
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::UI::HiDpi::{
+            DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext,
+        };
+        SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    }
+    let hotkeys = hotkeys::Hotkeys::new(hotkey, commands, bar_key)?;
+    let overlay = overlay::start(shared.clone())?;
+    let follow = follow(shared, hotkeys);
+    let ran = main_window::run(shared.clone(), || {});
     // However the main window ended, everything else ends with it.
     shared.act(None, Message::Quit);
     let _ = (overlay.join(), follow.join());
-    // The windows may still hold the application: its end is not theirs.
-    shared.lock().service.stop();
+    ran
+}
+#[cfg(target_os = "macos")]
+fn run_windows(
+    shared: &Shared,
+    hotkey: String,
+    commands: std::sync::mpsc::Sender<service::Command>,
+    bar_key: hotkeys::BarShortcut,
+) -> Result<()> {
+    let (hotkeys, take) = hotkeys::Hotkeys::new(hotkey, commands, bar_key);
+    let follow = follow(shared, hotkeys);
+    let running = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let (held, with) = (running.clone(), shared.clone());
+    let ran = main_window::run(shared.clone(), move || {
+        match take().and_then(|shortcuts| overlay::start(with.clone(), shortcuts)) {
+            Ok(started) => *held.borrow_mut() = Some(started),
+            Err(error) => with.lock().notice = format!("{error:#}"),
+        }
+    });
+    running.take();
+    shared.act(None, Message::Quit);
+    let _ = follow.join();
     ran
 }

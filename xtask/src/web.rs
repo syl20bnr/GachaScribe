@@ -1,4 +1,4 @@
-use crate::engine::succeed;
+use crate::engine::{executable, succeed};
 use std::{path::Path, process::Command};
 use tracel_xtask::prelude::*;
 #[macros::declare_command_args(None, None)]
@@ -56,7 +56,9 @@ pub fn handle(args: WebArgs) -> anyhow::Result<()> {
         .join("wasm32-unknown-unknown")
         .join(if args.release { "release" } else { "debug" })
         .join("gachascribe_web.wasm");
-        let tool = root.join("target/web-tools/bin/wasm-bindgen.exe");
+        let tool = root
+            .join("target/web-tools/bin")
+            .join(executable("wasm-bindgen"));
         let mut command = Command::new(if tool.is_file() {
             tool
         } else {

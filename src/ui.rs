@@ -26,8 +26,8 @@ pub enum Page {
     Phrases,
     Dictionary,
     Settings,
-    /// A new version, or looking for one.
-    Update,
+    /// Who made the application, and its new versions.
+    About,
 }
 #[derive(Clone, Debug)]
 pub enum Message {
@@ -400,7 +400,7 @@ impl Application {
             Message::CancelInstall => self.service.send(Command::CancelInstall),
             Message::OpenLink(url) => self.open(url),
             Message::CheckUpdate => {
-                self.page = Page::Update;
+                self.page = Page::About;
                 self.updates.ask(update::check);
             }
             Message::InstallUpdate => {
@@ -412,8 +412,6 @@ impl Application {
             }
             Message::DismissUpdate => {
                 self.updates.dismiss();
-                self.page = Page::Settings;
-                self.section = Section::About;
             }
             Message::SaveSettings => {
                 if self

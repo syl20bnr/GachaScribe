@@ -82,7 +82,7 @@ impl<'a> Preview<'a> {
             Some("phrases") => Page::Phrases,
             Some("dictionary") => Page::Dictionary,
             Some("settings") => Page::Settings,
-            Some("update") => Page::Update,
+            Some("about") => Page::About,
             None | Some("home") => Page::Home,
             Some(page) => anyhow::bail!("Page inconnue : {page}"),
         };

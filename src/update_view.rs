@@ -1,9 +1,9 @@
-//! Who made the application, and its new versions: a card in the settings, a
-//! reminder in the sidebar, and the page that installs one.
+//! The page about the application: who made it, and its new versions, with a
+//! reminder of them in the sidebar.
 use crate::{
     APP_NAME,
     design::{GOLD, card, column, fill, ink, muted, overline, row, stretch, title},
-    settings_view::Section,
+    settings_view::WIDEST,
     ui::{Application, Message, Page},
     update::{Change, ChangeKind, RELEASES, REPOSITORY, Release, Status, VERSION},
 };
@@ -20,40 +20,25 @@ fn link(label: &str, url: &str) -> Button<Message> {
         .size(Size::Sm)
         .on_press(Message::OpenLink(url.into()))
 }
-/// The settings' last card.
-pub fn about(app: &Application) -> Element<Message> {
-    let state = match &app.updates.status {
-        Status::Available(release) => format!("La version {} est disponible.", release.version),
-        _ => "Les nouvelles versions sont cherchées toutes les quatre heures.".into(),
-    };
-    let button = match app.updates.status {
-        Status::Available(_) => Button::new("Voir la mise à jour")
-            .icon(Icon::Download)
-            .intent(Intent::Primary)
-            .on_press(Message::Go(Page::Update)),
-        _ => Button::new("Rechercher une mise à jour")
-            .icon(Icon::Refresh)
-            .on_press(Message::CheckUpdate),
-    };
+/// What the application is, and who made it.
+fn identity() -> Element<Message> {
     card(
-        column()
-            .gap(14.0)
+        row()
+            .width(fill())
+            .gap(16.0)
+            .child(crate::main_view::logo(52.0))
             .child(
-                row()
-                    .width(fill())
-                    .child(title(format!("À propos de {APP_NAME}")))
-                    .child(stretch())
-                    .child(Badge::new(format!("v{VERSION}")).size(Size::Sm)),
-            )
-            .child(muted(state))
-            .child(
-                row()
-                    .width(fill())
-                    .gap(8.0)
-                    .child(button)
-                    .child(link("Code source", REPOSITORY)),
-            )
-            .child(author()),
+                column()
+                    .fill(1.0)
+                    .gap(6.0)
+                    .child(
+                        row()
+                            .gap(10.0)
+                            .child(title(APP_NAME))
+                            .child(Badge::new(format!("v{VERSION}")).size(Size::Sm)),
+                    )
+                    .child(author()),
+            ),
     )
     .key("about")
     .into()
@@ -92,12 +77,16 @@ pub fn reminder(app: &Application) -> p::Stack<Message> {
             .emphasis(Emphasis::Soft)
             .size(Size::Sm)
             .full_width(true)
-            .on_press(Message::Go(Page::Update)),
+            .on_press(Message::Go(Page::About)),
     )
 }
 pub fn view(app: &Application) -> Element<Message> {
     let status = &app.updates.status;
-    let mut page = column().gap(16.0).child(card(state(status)));
+    let mut page = column()
+        .gap(16.0)
+        .max_width(WIDEST)
+        .child(identity())
+        .child(card(state(status, app.updates.offered().is_some())));
     if let Status::Available(release) = status
         && !release.changes.is_empty()
     {
@@ -106,24 +95,21 @@ pub fn view(app: &Application) -> Element<Message> {
     page.child(
         row()
             .width(fill())
-            .child(
-                Button::new("Retour aux réglages")
-                    .icon(Icon::ArrowLeft)
-                    .emphasis(Emphasis::Ghost)
-                    .size(Size::Sm)
-                    .on_press(Message::Settings(Section::About)),
-            )
+            .gap(8.0)
             .child(stretch())
-            .child(link("Toutes les versions sur GitHub", RELEASES)),
+            .child(link("Code source", REPOSITORY))
+            .child(link("Toutes les versions", RELEASES)),
     )
     .into()
 }
-fn state(status: &Status) -> Element<Message> {
+/// Where the updates stand; `offered` until the person has put the new version
+/// off, which only hides its reminder.
+fn state(status: &Status, offered: bool) -> Element<Message> {
     let (icon, name, about) = match status {
         Status::Idle => (
             Icon::Info,
             format!("Version {VERSION}"),
-            "Aucune recherche n’a encore abouti.".into(),
+            "Les nouvelles versions sont cherchées toutes les quatre heures.".into(),
         ),
         Status::Checking => (
             Icon::Refresh,
@@ -133,7 +119,7 @@ fn state(status: &Status) -> Element<Message> {
         Status::Current => (
             Icon::Check,
             format!("{APP_NAME} est à jour"),
-            format!("La version {VERSION} est la dernière publiée."),
+            format!("La version {VERSION} est la dernière publiée. La prochaine est cherchée toutes les quatre heures."),
         ),
         Status::Available(release) => (
             Icon::Download,
@@ -176,9 +162,12 @@ fn state(status: &Status) -> Element<Message> {
             ),
     );
     let again = || {
-        Button::new("Rechercher à nouveau")
-            .icon(Icon::Refresh)
-            .on_press(Message::CheckUpdate)
+        Button::new(match status {
+            Status::Idle => "Rechercher une mise à jour",
+            _ => "Rechercher à nouveau",
+        })
+        .icon(Icon::Refresh)
+        .on_press(Message::CheckUpdate)
     };
     match status {
         Status::Checking | Status::Installing => {
@@ -201,7 +190,11 @@ fn state(status: &Status) -> Element<Message> {
             } else {
                 link("Télécharger", RELEASES).emphasis(Emphasis::Soft)
             };
-            state = state.child(row().gap(8.0).child(next).child(later));
+            let mut choice = row().gap(8.0).child(next);
+            if offered {
+                choice = choice.child(later);
+            }
+            state = state.child(choice);
         }
         Status::Idle | Status::Current | Status::Failed(_) => {
             state = state.child(row().child(again()));

@@ -26,7 +26,7 @@ pub fn view(app: &Application) -> Element<Message> {
         Page::Phrases => phrases(app),
         Page::Dictionary => crate::dictionary::view(app),
         Page::Settings => crate::settings_view::view(app),
-        Page::Update => crate::update_view::view(app),
+        Page::About => crate::update_view::view(app),
     };
     let mut page = column().gap(16.0);
     if !app.notice.is_empty() {
@@ -52,7 +52,7 @@ pub fn view(app: &Application) -> Element<Message> {
         )
         .into()
 }
-fn logo(side: f32) -> Element<Message> {
+pub fn logo(side: f32) -> Element<Message> {
     static LOGO: &[u8] = include_bytes!("../assets/brand/gachascribe-small.png");
     static SHARED: std::sync::LazyLock<Arc<[u8]>> = std::sync::LazyLock::new(|| LOGO.into());
     p::Image::new(ImageSource::Bytes {
@@ -69,7 +69,7 @@ fn sidebar(app: &Application) -> Element<Message> {
         let entry = NavItem::new(label)
             .key(format!("go-{page:?}"))
             .icon(icon)
-            .selected(app.page == page || (page == Page::Settings && app.page == Page::Update))
+            .selected(app.page == page)
             .glide_group("pages")
             .on_press(Message::Go(page));
         match count {
@@ -92,7 +92,14 @@ fn sidebar(app: &Application) -> Element<Message> {
             Icon::BookOpen,
             app.dictionary.words.len(),
         ))
-        .child(entry(Page::Settings, "Réglages", Icon::Settings, 0));
+        .child(entry(Page::Settings, "Réglages", Icon::Settings, 0))
+        .child(
+            p::Panel::new(Divider::new())
+                .fill(Paint::None)
+                .width(fill())
+                .padding(sides(8.0, 6.0)),
+        )
+        .child(entry(Page::About, "À propos", Icon::Info, 0));
     let brand = row().gap(10.0).child(logo(34.0)).child(
         Heading::new(APP_NAME)
             .family(FontRole::Serif)
@@ -148,7 +155,7 @@ fn top(app: &Application) -> Element<Message> {
         ),
         Page::Dictionary => ("Dictionnaire", "Les mots gardés depuis les répliques"),
         Page::Settings => ("Réglages", "Capture, transcription, traduction"),
-        Page::Update => ("Mise à jour", "La version installée et la suivante"),
+        Page::About => ("À propos", "La version, son auteur et les mises à jour"),
     };
     p::Panel::new(
         p::Stack::column()

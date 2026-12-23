@@ -9,8 +9,8 @@ use crate::{
 use ueye::core::theme::Emphasis;
 use ueye::{prelude::*, primitives as p};
 
-/// How wide the tabs and their card grow: a slider stays short enough to aim at.
-const WIDEST: f32 = 640.0;
+/// How wide the cards of the settings and of the page about the application grow: a slider stays short enough to aim at.
+pub const WIDEST: f32 = 640.0;
 
 /// The tabs of the settings.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -21,16 +21,14 @@ pub enum Section {
     Translation,
     Subtitles,
     Notebook,
-    About,
 }
 impl Section {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 5] = [
         Self::Capture,
         Self::Transcription,
         Self::Translation,
         Self::Subtitles,
         Self::Notebook,
-        Self::About,
     ];
     fn key(self) -> &'static str {
         match self {
@@ -39,7 +37,6 @@ impl Section {
             Self::Translation => "translation",
             Self::Subtitles => "subtitles",
             Self::Notebook => "notebook",
-            Self::About => "about",
         }
     }
     fn label(self) -> &'static str {
@@ -49,7 +46,6 @@ impl Section {
             Self::Translation => "Traduction",
             Self::Subtitles => "Sous-titres",
             Self::Notebook => "Carnet",
-            Self::About => "À propos",
         }
     }
     pub fn from_key(key: &str) -> Option<Self> {
@@ -64,7 +60,6 @@ pub fn view(app: &Application) -> Element<Message> {
         Section::Translation => chatgpt(app),
         Section::Subtitles => subtitles(app),
         Section::Notebook => notebook(),
-        Section::About => crate::update_view::about(app),
     };
     Tabs::new(
         "settings",

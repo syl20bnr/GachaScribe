@@ -15,7 +15,7 @@ Take the file for your system from
 | Arch, x64 | `GachaScribe-linux-x86_64.pkg.tar.zst` |
 | Other Linux, x64 | `GachaScribe-linux-x86_64.tar.gz` |
 
-**Réglages → À propos** names the version and looks for another. GachaScribe also
+**À propos** names the version and looks for another. GachaScribe also
 looks by itself every four hours and says so in the sidebar. Nothing is
 downloaded until you choose **Mettre à jour et redémarrer**: the new version is
 checked against its published SHA-256, takes the place of the old one and starts.

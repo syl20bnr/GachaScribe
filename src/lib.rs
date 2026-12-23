@@ -233,7 +233,7 @@ pub fn run(arguments: &[String]) -> Result<()> {
     let mut app = ui::Application::new(root, config)?;
     if has(update::FAILED) {
         app.updates.came_back();
-        app.page = ui::Page::Update;
+        app.page = ui::Page::About;
     }
     let restart = open(app, has("--mini"), has("--background"))?;
     // The new version takes the data over.

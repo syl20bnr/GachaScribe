@@ -59,8 +59,8 @@ xtask run --without-engine -- --preview C:\Temp\bar.png --mini --preview-state r
 
 | | |
 | --- | --- |
-| `--preview-page` | `home`, `phrases`, `dictionary`, `settings` or `update` |
-| `--preview-section` | The tab of the settings: `capture`, `transcription`, `translation`, `subtitles`, `notebook` or `about` |
+| `--preview-page` | `home`, `phrases`, `dictionary`, `settings` or `about` |
+| `--preview-section` | The tab of the settings: `capture`, `transcription`, `translation`, `subtitles` or `notebook` |
 | `--preview-update` | `checking`, `current`, `available`, `obstacle`, `installing` or `failed` |
 | `--preview-state` | `idle`, `recording`, `realtime`, `realtime-loading`, `realtime-draft`, `realtime-line`, `realtime-signed-out`, `transcribing`, `enriching`, `ready`, `long`, `aligned-long`, `historical`, `missing-meaning` or `error` |
 | `--preview-whisper` | `missing`, `sign-in`, `download`, `loading` or `ready` |

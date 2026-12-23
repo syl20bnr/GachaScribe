@@ -6,6 +6,7 @@ use crate::{
     main_window::SIZE,
     mini,
     quill::Picture,
+    settings_view::Section,
     shared::{Shared, Window, WindowProgram},
     storage,
     ui::{Application, Message, Page},
@@ -85,6 +86,9 @@ impl<'a> Preview<'a> {
             None | Some("home") => Page::Home,
             Some(page) => anyhow::bail!("Page inconnue : {page}"),
         };
+        if let Some(section) = self.value("--preview-section") {
+            app.section = Section::from_key(section).context("Onglet inconnu")?;
+        }
         if self.has("--preview-words") {
             mini::preview_fixture(app, "ready");
             app.tick();

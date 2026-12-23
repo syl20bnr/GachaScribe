@@ -4,6 +4,7 @@ use crate::{
     inference::{WhisperState, protocol::WHISPERS},
     notebook, plan,
     service::{Command, Service, Snapshot},
+    settings_view::Section,
     storage::{self, Settings},
     update,
 };
@@ -33,6 +34,8 @@ pub enum Message {
     /// Something the window did not do changed: it shows it.
     Refresh,
     Go(Page),
+    /// Opens the settings on a tab.
+    Settings(Section),
     Toggle,
     Realtime,
     Pause,
@@ -91,6 +94,8 @@ pub struct Application {
     pub config: Settings,
     pub state: Snapshot,
     pub page: Page,
+    /// The tab the settings are on.
+    pub section: Section,
     pub dictionary: crate::dictionary::Dictionary,
     pub dictionary_query: String,
     pub dictionary_error: Option<String>,
@@ -145,6 +150,7 @@ impl Application {
             config,
             state,
             page: Page::Home,
+            section: Section::default(),
             dictionary,
             dictionary_query: String::new(),
             dictionary_error,
@@ -288,6 +294,7 @@ impl Application {
             && !matches!(
                 message,
                 Message::Go(_)
+                    | Message::Settings(_)
                     | Message::DictionarySearch(_)
                     | Message::DictionaryReload
                     | Message::SaveGroup(..)
@@ -301,6 +308,10 @@ impl Application {
         match message {
             Message::Refresh => {}
             Message::Go(page) => self.page = page,
+            Message::Settings(section) => {
+                self.page = Page::Settings;
+                self.section = section;
+            }
             Message::DismissNotice => self.notice.clear(),
             Message::DictionarySearch(value) => self.dictionary_query = value,
             Message::DictionaryReload => match crate::dictionary::Dictionary::load(&self.root) {
@@ -402,6 +413,7 @@ impl Application {
             Message::DismissUpdate => {
                 self.updates.dismiss();
                 self.page = Page::Settings;
+                self.section = Section::About;
             }
             Message::SaveSettings => {
                 if self

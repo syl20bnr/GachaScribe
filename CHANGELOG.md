@@ -9,4 +9,5 @@
 - La musique et les bruits ne laissent plus de répliques vides, et les phrases que Whisper invente sur eux sont écartées.
 - GachaScribe fonctionne sur macOS et Linux, en plus de Windows.
 - **Réglages → À propos** indique la version, son auteur et les mises à jour. GachaScribe les cherche toutes les quatre heures et ne les installe que si vous le demandez.
+- Les réglages sont rangés en onglets : Capture, Transcription, Traduction, Sous-titres, Carnet et À propos.
 - `gachascribe --toggle-capture`, `--toggle-live` et `--toggle-bar` commandent l’application ouverte, pour les bureaux sans raccourcis globaux.

@@ -1,6 +1,6 @@
 //! The settings page, and how Whisper gets installed.
 use crate::{
-    design::{GOLD, card, column, fill, ink, muted, percent, row, stretch, title},
+    design::{GOLD, card, column, ink, muted, percent, row, stretch, title},
     inference::{WhisperState, protocol::DEFAULT_MODEL},
     main_view::setting,
     script::ChineseScript,
@@ -9,36 +9,84 @@ use crate::{
 use ueye::core::theme::Emphasis;
 use ueye::{prelude::*, primitives as p};
 
+/// How wide the tabs and their card grow: a slider stays short enough to aim at.
+const WIDEST: f32 = 640.0;
+
+/// The tabs of the settings.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Section {
+    #[default]
+    Capture,
+    Transcription,
+    Translation,
+    Subtitles,
+    Notebook,
+    About,
+}
+impl Section {
+    const ALL: [Self; 6] = [
+        Self::Capture,
+        Self::Transcription,
+        Self::Translation,
+        Self::Subtitles,
+        Self::Notebook,
+        Self::About,
+    ];
+    fn key(self) -> &'static str {
+        match self {
+            Self::Capture => "capture",
+            Self::Transcription => "transcription",
+            Self::Translation => "translation",
+            Self::Subtitles => "subtitles",
+            Self::Notebook => "notebook",
+            Self::About => "about",
+        }
+    }
+    fn label(self) -> &'static str {
+        match self {
+            Self::Capture => "Capture",
+            Self::Transcription => "Transcription",
+            Self::Translation => "Traduction",
+            Self::Subtitles => "Sous-titres",
+            Self::Notebook => "Carnet",
+            Self::About => "À propos",
+        }
+    }
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|section| section.key() == key)
+    }
+}
+
 pub fn view(app: &Application) -> Element<Message> {
-    p::Stack::row()
-        .width(fill())
-        .align(p::Align::Stretch)
-        .responsive(p::Breakpoint { below: 720.0 })
-        .gap(16.0)
-        .child(
-            column()
-                .fill(1.0)
-                .gap(16.0)
-                .child(capture(app))
-                .child(whisper(app).height(fill())),
-        )
-        .child(
-            column()
-                .fill(1.0)
-                .gap(16.0)
-                .child(chatgpt(app))
-                .child(subtitles(app))
-                .child(notebook())
-                .child(crate::update_view::about(app).height(fill())),
-        )
-        .into()
+    let content = match app.section {
+        Section::Capture => capture(app),
+        Section::Transcription => whisper(app),
+        Section::Translation => chatgpt(app),
+        Section::Subtitles => subtitles(app),
+        Section::Notebook => notebook(),
+        Section::About => crate::update_view::about(app),
+    };
+    Tabs::new(
+        "settings",
+        Section::ALL.map(|section| Tab::new(section.key(), section.label())),
+    )
+    .label("Réglages")
+    .selected(app.section.key())
+    .on_select(|key| Message::Settings(Section::from_key(key.as_str()).unwrap_or_default()))
+    .layout(
+        column()
+            .gap(16.0)
+            .max_width(WIDEST)
+            .child(TabList::new().bordered(false))
+            .child(content),
+    )
+    .into()
 }
 fn capture(app: &Application) -> Element<Message> {
     let applied = app.config.hotkey == app.hotkey_requested;
     card(
         column()
             .gap(18.0)
-            .child(title("Capture"))
             .child(setting(
                 "Raccourci global",
                 "Un appui démarre, le suivant arrête. Il marche aussi quand le jeu est au premier plan.",
@@ -74,7 +122,7 @@ fn capture(app: &Application) -> Element<Message> {
     )
     .into()
 }
-fn whisper(app: &Application) -> p::Panel<Message> {
+fn whisper(app: &Application) -> Element<Message> {
     let models = Choices::new([
         ("whisper-large-v3-turbo-f16", "Turbo", "Le plus juste"),
         ("whisper-small-f16", "Small", "Plus léger"),
@@ -84,7 +132,6 @@ fn whisper(app: &Application) -> p::Panel<Message> {
     card(
         column()
             .gap(18.0)
-            .child(title("Transcription"))
             .child(setting(
                 "Modèle Whisper",
                 models.about(app.config.whisper()),
@@ -111,6 +158,7 @@ fn whisper(app: &Application) -> p::Panel<Message> {
                 }),
             )),
     )
+    .into()
 }
 /// The Whisper models to choose from: key, name, what sets it apart.
 struct Choices([(&'static str, &'static str, &'static str); 4]);
@@ -366,16 +414,15 @@ fn subtitles(app: &Application) -> Element<Message> {
 }
 fn notebook() -> Element<Message> {
     card(
-        row()
-            .width(p::Length::Fill(1.0))
-            .gap(8.0)
-            .child(title("Carnet"))
-            .child(stretch())
+        column()
+            .gap(14.0)
+            .child(title("Exporter le carnet"))
+            .child(muted(
+                "Le carnet actif est écrit dans son fichier HTML, qui s’ouvre ensuite.",
+            ))
             .child(
                 Button::new("Exporter en HTML")
                     .icon(Icon::Upload)
-                    .emphasis(Emphasis::Soft)
-                    .size(Size::Sm)
                     .on_press(Message::ExportNotebook),
             ),
     )

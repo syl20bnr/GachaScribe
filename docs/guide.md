@@ -35,6 +35,7 @@ with the computer. Opening GachaScribe again brings the running one forward.
 | --- | --- |
 | **Ctrl+Shift+F9** | Start, then stop, a recording. Change it in the settings. |
 | **Ctrl+F9** | Show or hide the subtitle bar. |
+| **Ctrl+F10** | Start, then stop, live subtitles. |
 | Tray icon | Click to open the window. Its menu has the bar, the capture and Quit. |
 
 Closing the window leaves GachaScribe in the tray. The tray icon carries a red
@@ -45,8 +46,8 @@ shows a code, you confirm it on the Console's page. The model is then downloaded
 once (1.6 GB for Turbo).
 
 `--mini` opens on the subtitle bar and `--background` in the tray.
-`--toggle-capture` and `--toggle-bar` tell the running GachaScribe to do what the
-two shortcuts do.
+`--toggle-capture`, `--toggle-bar` and `--toggle-live` tell the running
+GachaScribe to do what the three shortcuts do.
 
 ### On macOS
 
@@ -58,7 +59,8 @@ Settings → Privacy & Security**.
 
 - On X11 the shortcuts work as they are. On Wayland the desktop asks you to
   confirm them. Where it offers none, bind a key in its settings to
-  `gachascribe --toggle-capture` and another to `gachascribe --toggle-bar`.
+  `gachascribe --toggle-capture`, and others to `gachascribe --toggle-bar` and
+  `gachascribe --toggle-live`.
 - The bar stands over games on KDE Plasma, Sway, Hyprland and other desktops with
   the layer shell. GNOME has none: the bar is then an X11 window, which GNOME may
   keep under a full-screen game.
@@ -72,11 +74,33 @@ Settings → Privacy & Security**.
   the stop chime. The volume at zero mutes both.
 - A recording lasts at most 90 seconds. It is written as it comes to a mono WAV,
   and samples lost to a busy computer are reported, never hidden.
-- **Écoute continue** cuts what is heard at 0.7 second of quiet, or about every
-  12 seconds, and transcribes each part. Translation follows once it stops. It
-  never starts by itself, stops after four hours, and stops rather than drop
-  sound when eight parts wait. Its gate measures energy, not speech: music can
-  force a cut, and a sentence may straddle two parts.
+
+## Live subtitles
+
+**Sous-titres en direct**, or **Ctrl+F10**, listens to the game until it is
+stopped and opens the bar. It never starts by itself.
+
+- The words of the line being said appear at the top of the bar, about once a
+  second. When the line ends it is transcribed whole, then translated while
+  listening goes on. A line stays in the bar until the next one has a meaning.
+- A line ends at a pause of 0.8 second, 0.45 once it lasts more than five. The
+  pause is measured against the line's own background, so music does not hide
+  it. A line nobody pauses in is cut before 12 seconds, where it is quietest,
+  and a sentence may then straddle two lines.
+- Three lines are translated at once, the latest first. Each costs one request
+  to the ChatGPT account and is added to the notebook, once however often it is
+  said.
+- Without a ChatGPT sign-in the lines are still written. They wait, and are
+  translated after the sign-in. A network or account failure makes them wait
+  too, and listening goes on.
+- A part in which Whisper recognizes no Chinese is not kept, nor its sound. The
+  lines that have words keep theirs, as any recording does.
+- When the sound output goes away, as when headphones are unplugged, listening
+  goes on with the next one. It ends after four hours, on a pause, or when
+  Whisper fails three times in a row.
+- Whisper stays on the graphics card all along. The first start on a computer
+  prepares it, which can take several minutes; what is said meanwhile is written
+  afterwards. The next starts take a few seconds.
 
 ## Transcription
 

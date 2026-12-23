@@ -3,6 +3,40 @@
 What was checked, newest first. Each part describes the application of its date:
 names, paths and commands in the older ones are those of the time.
 
+## Live subtitles · 2026-12-23
+
+Checked:
+
+- Tests: 75 pass on Windows and 76 on Ubuntu 24.04. A made-up game, Whisper and
+  account go through the whole service: lines translated while listening goes on,
+  music that leaves nothing behind, an account that fails, one that is missing,
+  a Whisper that keeps failing, and a pause.
+- Lint without warnings on Windows and Ubuntu, and for macOS from Ubuntu, which
+  runs nothing.
+- `--rehearse` over 14 recordings of a game put end to end, 160 seconds, on an
+  RTX 4080 with a copy of an older Turbo package: 38 lines kept, the words of
+  each shown about once a second while it was said, and a line transcribed about
+  0.2 second after its pause. The same with music added under the voices. 30
+  seconds of music alone left no line, where Whisper invented one three times
+  before the filter knew it.
+- On screen for some seconds, without a chime: the shortcuts are taken, the bar
+  opens by itself and says that Whisper loads, then that it listens. The window
+  in front stayed in front, and the engine left the graphics card at the end.
+- Pictures of the bar before a line, during a translation, after it and without
+  a sign-in, and of the home page.
+
+One quiet line in the rehearsal, 站得高 声音就传得远, was right while it was
+said and wrong once whole: the sound after it misled Whisper.
+
+Not checked:
+
+- A translation by ChatGPT: the tests stand in for the account, and none was
+  asked of it.
+- Lines heard from the sound card rather than from a file, and headphones
+  unplugged meanwhile.
+- A long session, its cost to a game being played, and the package the Console
+  publishes now.
+
 ## Windows, macOS and Linux, with updates and releases · 2026-12-23
 
 The engine follows Metabolic at `189358f72`, with the Burn it names.

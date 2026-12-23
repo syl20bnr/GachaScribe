@@ -61,13 +61,24 @@ xtask run --without-engine -- --preview C:\Temp\bar.png --mini --preview-state r
 | --- | --- |
 | `--preview-page` | `home`, `phrases`, `dictionary`, `settings` or `update` |
 | `--preview-update` | `checking`, `current`, `available`, `obstacle`, `installing` or `failed` |
-| `--preview-state` | `idle`, `recording`, `realtime`, `transcribing`, `enriching`, `ready`, `long`, `aligned-long`, `historical`, `missing-meaning` or `error` |
+| `--preview-state` | `idle`, `recording`, `realtime`, `realtime-loading`, `realtime-draft`, `realtime-line`, `realtime-signed-out`, `transcribing`, `enriching`, `ready`, `long`, `aligned-long`, `historical`, `missing-meaning` or `error` |
 | `--preview-whisper` | `missing`, `sign-in`, `download`, `loading` or `ready` |
 | `--preview-size 1180x780`, `--preview-scale 1.5` | The window, or the display the bar stands on |
 | `--preview-hover X Y`, `--preview-click X Y`, `--preview-scroll Y` | What the pointer does first |
 | `--bar-top`, `--preview-bar-opacity 0.3`, `--preview-opacity-open` | The bar |
 | `--preview-words`, `--preview-dictionary-query nihao` | The dictionary |
 | `--preview-audio SAVED.wav` | The spectrum of an existing mono recording |
+
+## Live subtitles over a recording
+
+`--rehearse SAVED.wav` runs live subtitles over a mono `f32` WAV, at the pace it
+was recorded, and prints each step with its time. It plays nothing, records
+nothing, translates nothing and keeps nothing; it does load Whisper on the
+graphics card, the one of the data folder.
+
+```powershell
+xtask run -- --rehearse C:\Temp\dialogue.wav
+```
 
 ## One part, three systems
 

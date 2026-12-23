@@ -35,6 +35,11 @@ convient = "convient"
 celles = "celles"
 calculs = "calculs"
 reste = "reste"
+installe = "installe"
+commandent = "commandent"
+comparaison = "comparaison"
+somme = "somme"
+celle = "celle"
 # Windows' own TME_LEAVE.
 tme = "tme"
 

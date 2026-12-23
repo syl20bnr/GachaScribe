@@ -2,16 +2,34 @@
 
 How each part behaves, and where your data is.
 
+## Install it
+
+Take the file for your system from
+[the releases](https://github.com/syl20bnr/learn-chinese-with-gacha/releases):
+
+| | |
+| --- | --- |
+| Windows 10 or 11, x64 | `GachaScribe-windows-x86_64-setup.exe`, or the `.zip` to unpack where you like |
+| macOS 14.6 or later, Apple silicon | `GachaScribe-macos-arm64.dmg` |
+| Debian or Ubuntu 24.04, x64 | `GachaScribe-linux-x86_64.deb` |
+| Arch, x64 | `GachaScribe-linux-x86_64.pkg.tar.zst` |
+| Other Linux, x64 | `GachaScribe-linux-x86_64.tar.gz` |
+
+**Réglages → À propos** names the version and looks for another. GachaScribe also
+looks by itself every four hours and says so in the sidebar. Nothing is
+downloaded until you choose **Mettre à jour et redémarrer**: the new version is
+checked against its published SHA-256, takes the place of the old one and starts.
+If it does not start, the old one comes back. Your data is not touched.
+
 ## Use it
 
 ```powershell
 xtask bundle
 ```
 
-builds `target\GachaScribe`: `gachascribe.exe` and the engine it starts,
-`gachascribe-engine.exe`. Keep the two together. Open `gachascribe.exe` from the
-Explorer; nothing is installed and nothing starts with Windows. Opening it again
-brings the running one forward.
+builds `target/GachaScribe` from the sources instead: `gachascribe` and the
+engine it starts, `gachascribe-engine`. Keep the two together. Nothing starts
+with the computer. Opening GachaScribe again brings the running one forward.
 
 | | |
 | --- | --- |
@@ -27,11 +45,29 @@ shows a code, you confirm it on the Console's page. The model is then downloaded
 once (1.6 GB for Turbo).
 
 `--mini` opens on the subtitle bar and `--background` in the tray.
+`--toggle-capture` and `--toggle-bar` tell the running GachaScribe to do what the
+two shortcuts do.
+
+### On macOS
+
+macOS asks once to let GachaScribe record the sound of the system. Without a
+paid Apple certificate, macOS also blocks the first launch: allow it in **System
+Settings → Privacy & Security**.
+
+### On Linux
+
+- On X11 the shortcuts work as they are. On Wayland the desktop asks you to
+  confirm them. Where it offers none, bind a key in its settings to
+  `gachascribe --toggle-capture` and another to `gachascribe --toggle-bar`.
+- The bar stands over games on KDE Plasma, Sway, Hyprland and other desktops with
+  the layer shell. GNOME has none: the bar is then an X11 window, which GNOME may
+  keep under a full-screen game.
+- Sound is recorded through PulseAudio or PipeWire.
 
 ## Capture
 
-- WASAPI loopback records the default Windows **output**, never a microphone.
-  It hears everything Windows plays, other applications included.
+- The default sound **output** is recorded, never a microphone: everything the
+  computer plays, other applications included.
 - The start chime ends before the recording begins and the recording ends before
   the stop chime. The volume at zero mutes both.
 - A recording lasts at most 90 seconds. It is written as it comes to a mono WAV,
@@ -90,17 +126,24 @@ deletes the sign-in from this computer; access is revoked in ChatGPT's settings.
 
 ## Your data
 
-Everything is in `%LOCALAPPDATA%\GachaScribe`, or in the folder
-`GACHASCRIBE_DATA_DIR` names:
+Everything is in one folder, or in the one `GACHASCRIBE_DATA_DIR` names:
+
+| | |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\GachaScribe` |
+| macOS | `~/Library/Application Support/GachaScribe` |
+| Linux | `~/.local/share/gachascribe` |
+
+It holds:
 
 | | |
 | --- | --- |
 | `gachascribe.db` | Settings, captures, phrases, notebooks and dictionary (Turso, local only) |
 | `captures`, `notebooks` | Recordings and HTML notebooks |
-| `chatgpt-plan.dpapi` | The ChatGPT sign-in, encrypted for your Windows account |
-| `engine` | Whisper models, compiled kernels, the Console sign-in (encrypted) and the log |
+| `chatgpt-plan.dpapi` | The ChatGPT sign-in, encrypted for your Windows account. On macOS and Linux, `chatgpt-plan.json`: not encrypted, readable by your account alone |
+| `engine` | Whisper models, compiled kernels, the Console sign-in (protected like the other) and the log |
 
-The application was once called Eclats. On its first launch GachaScribe copies
+On Windows the application was once called Eclats. On its first launch GachaScribe copies
 `%LOCALAPPDATA%\Eclats`, checks every file against the original, then uses the
 copy; the old folder stays as it was. It stops with a message rather than merge
 two folders that differ. `--migrate-storage` does this and nothing else.

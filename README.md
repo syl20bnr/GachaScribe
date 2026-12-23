@@ -39,20 +39,22 @@
 
 ## Start
 
-GachaScribe runs on Windows. With [Metabolic and Ueye beside
-it](docs/development.md), build it once:
+GachaScribe runs on Windows, macOS and Linux. Take it from
+[the releases](https://github.com/syl20bnr/learn-chinese-with-gacha/releases),
+or [build it](docs/development.md).
 
-```powershell
-xtask bundle
-```
-
-Open `target\GachaScribe\gachascribe.exe`, choose **Installer** to sign in to
-Tracel Console and fetch Whisper, then launch your game, windowed or borderless.
+Open it, choose **Installer** to sign in to Tracel Console and fetch Whisper,
+then launch your game, windowed or borderless.
 
 <p align="center">
   <a href="docs/guide.md">Guide</a> ·
   <a href="docs/development.md">Development</a> ·
+  <a href="docs/releases.md">Releases</a> ·
   <a href="THIRD_PARTY_NOTICES.md">Licenses</a>
+</p>
+
+<p align="center">
+  <sub>Created by Sylvain Benner, <a href="https://github.com/syl20bnr">syl20bnr</a>.</sub>
 </p>
 
 <p align="center">

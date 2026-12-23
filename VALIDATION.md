@@ -3,6 +3,34 @@
 What was checked, newest first. Each part describes the application of its date:
 names, paths and commands in the older ones are those of the time.
 
+## Windows, macOS and Linux, with updates and releases · 2026-12-23
+
+The engine follows Metabolic at `189358f72`, with the Burn it names.
+
+Checked:
+
+- Tests of the application, `domain` and `xtask`: 61 pass on Windows and 62 on
+  Ubuntu 24.04. They cover an update that replaces a running program and starts
+  it again, and one whose new version fails and gives its place back.
+- Lint without warnings on Windows and Ubuntu, and for macOS from Ubuntu, which
+  checks every type but links and runs nothing.
+- Pictures of the About card and of the update page, and on Ubuntu of the bar and
+  the home page.
+- The lock files against clean checkouts of the revisions the workflows name.
+- The engine's 9 tests, optimized, on Windows.
+- `xtask package` on Windows: 319 MB, 114 MB once zipped. Unpacked by the tool
+  the update uses, it is the same to the byte, its application draws the settings
+  page and its engine starts.
+
+Not checked:
+
+- **macOS: nothing has run there**, neither the application, the recording, the
+  panel, the shortcuts nor the tray. The same goes for the engine on Metal.
+- Linux: the bar on a real desktop, on Wayland or X11, the shortcuts, the tray,
+  the recording and the engine.
+- The workflows on GitHub, the installers, signing, and an update from a real
+  release: nothing is published yet.
+
 ## Iced, a separate engine and a new interface · 2026-12-23
 
 Version 0.2.0: Ueye 0.23.4 on Iced, Metabolic and Burn at the revisions in

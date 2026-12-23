@@ -166,6 +166,21 @@ pub fn save_clip(root: &Path, clip: &Clip) -> Result<()> {
     crate::database::initialize(root, None)?;
     crate::database::with(root, |s| s.transaction(|| s.save_clip(clip)))
 }
+/// Forgets a line of a continuous listening in which nobody spoke: its row,
+/// then its sound. One that has words is a capture, and is refused.
+pub fn discard_silent(root: &Path, clip: &Clip) -> Result<()> {
+    anyhow::ensure!(
+        clip.transcript.is_empty() && clip.raw_transcript.is_none() && clip.entry.is_none(),
+        "Une capture qui a du texte est conservée"
+    );
+    crate::database::with(root, |s| {
+        s.execute(
+            "DELETE FROM captures WHERE id=?1 AND transcript='' AND raw_transcript IS NULL",
+            [clip.id.as_str()],
+        )
+    })?;
+    Ok(fs::remove_file(&clip.audio)?)
+}
 pub fn recover(root: &Path) -> Result<Vec<Clip>> {
     crate::database::initialize(root, None)?;
     crate::database::with(root, |s| {
@@ -200,6 +215,22 @@ pub fn save_desktop(root: &Path, value: &crate::mini::DesktopPreferences) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_a_line_without_words_is_forgotten() {
+        let temp = tempfile::tempdir().unwrap();
+        let settings = Settings::new(temp.path());
+        let mut clip = Clip::new(temp.path(), &settings);
+        save_clip(temp.path(), &clip).unwrap();
+        fs::create_dir_all(clip.audio.parent().unwrap()).unwrap();
+        fs::write(&clip.audio, b"sound").unwrap();
+        clip.transcript = "你好".into();
+        assert!(discard_silent(temp.path(), &clip).is_err());
+        assert!(clip.audio.is_file());
+        clip.transcript.clear();
+        discard_silent(temp.path(), &clip).unwrap();
+        assert!(!clip.audio.exists());
+        assert!(recover(temp.path()).unwrap().is_empty());
+    }
     #[test]
     fn settings_of_every_version_name_a_published_whisper() {
         let mut settings = Settings::new(Path::new("root"));

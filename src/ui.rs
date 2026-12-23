@@ -199,6 +199,8 @@ impl Application {
         {
             let state = self.service.snapshot.lock().unwrap();
             if *state != self.state {
+                // Subtitles are asked for to be seen.
+                self.bar_shown |= state.realtime && !self.state.realtime;
                 self.state = state.clone();
                 changed = true;
             }

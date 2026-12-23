@@ -111,11 +111,19 @@ pub fn preview_fixture(app: &mut Application, kind: &str) {
         state.recording = true;
         return;
     }
-    if kind == "realtime" {
+    // Live subtitles: before a line, over one that is read, and without an
+    // account to translate it.
+    let live = kind.starts_with("realtime");
+    if live {
         state.recording = true;
         state.realtime = true;
-        state.message =
-            "Fixture · écoute continue par segments locaux, aucun audio capturé.".into();
+        state.message = "Fixture · sous-titres en direct, aucun audio capturé.".into();
+    }
+    if kind == "realtime" {
+        return;
+    }
+    if kind == "realtime-loading" {
+        state.whisper = preview_whisper("loading");
         return;
     }
     if kind == "idle" {
@@ -142,7 +150,7 @@ pub fn preview_fixture(app: &mut Application, kind: &str) {
     }
     if matches!(
         kind,
-        "ready" | "long" | "aligned-long" | "historical" | "missing-meaning"
+        "realtime-line" | "ready" | "long" | "aligned-long" | "historical" | "missing-meaning"
     ) {
         clip.entry = Some(crate::storage::Entry {
             chinese: clip.transcript.clone(),
@@ -210,7 +218,25 @@ pub fn preview_fixture(app: &mut Application, kind: &str) {
             entry.translation = entry.translation.repeat(100);
         }
     }
-    state.clips.push(clip);
+    if live {
+        state.live.lines.push(clip.id.clone());
+        state.live.hearing = "站得高，声音就".into();
+        if kind == "realtime-draft" {
+            clip.phase = Phase::Enriching;
+            state.drafts = vec![(
+                clip.id.clone(),
+                crate::plan::Draft {
+                    pinyin: "Nǐ hǎo, wǒmen yòu jiànmiàn le.".into(),
+                    translation: "Bonjour, nous nous".into(),
+                },
+            )];
+        }
+        if kind == "realtime-signed-out" {
+            clip.phase = Phase::Queued;
+            state.waiting = Some("Connecter ChatGPT dans les réglages pour traduire.".into());
+        }
+    }
+    state.clips_mut().push(clip);
 }
 
 /// Whisper as a preview shows it, by name.
@@ -325,11 +351,14 @@ mod tests {
         clip.phase = Phase::Failed;
         clip.transcript = "你好".into();
         let mut state = Snapshot {
-            clips: vec![clip],
+            clips: std::sync::Arc::new(vec![clip]),
             spectrum: Default::default(),
             recording: false,
             starting: false,
             realtime: false,
+            live: Default::default(),
+            drafts: vec![],
+            waiting: None,
             device: String::new(),
             message: String::new(),
             error: None,
@@ -347,9 +376,9 @@ mod tests {
         assert_eq!(status(&state), Status::Starting);
         state.starting = false;
         state.busy = Some(state.clips[0].id.clone());
-        state.clips[0].phase = Phase::Transcribing;
+        state.clips_mut()[0].phase = Phase::Transcribing;
         assert_eq!(status(&state), Status::Transcribing);
-        state.clips[0].phase = Phase::Enriching;
+        state.clips_mut()[0].phase = Phase::Enriching;
         assert_eq!(status(&state), Status::Enriching);
         assert_eq!(
             crate::mini_view::bounded_text(&"中".repeat(3000))
@@ -358,11 +387,11 @@ mod tests {
             1501
         );
         state.busy = None;
-        state.clips.clear();
+        state.clips_mut().clear();
         assert_eq!(status(&state), Status::Idle);
         let mut clip = Clip::new(root.path(), &config);
         clip.phase = Phase::Queued;
-        state.clips.push(clip);
+        state.clips_mut().push(clip);
         assert_eq!(status(&state), Status::Queued);
         state.paused = true;
         assert_eq!(status(&state), Status::Paused);

@@ -50,7 +50,8 @@ pub const APP_NAME: &str = "GachaScribe";
 /// The name desktops know it by, as its Linux desktop entry and macOS bundle do.
 pub const APP_ID: &str = "io.github.syl20bnr.GachaScribe";
 /// What runs without a window: its errors are written, not shown.
-const TOOLS: [&str; 8] = [
+const TOOLS: [&str; 9] = [
+    "--rehearse",
     "--record",
     "--transcribe",
     "--preview",
@@ -94,12 +95,7 @@ fn record(output: &str) -> Result<()> {
                 );
                 return Ok(());
             }
-            Ok(
-                capture::Event::Analysis(_)
-                | capture::Event::Segment(..)
-                | capture::Event::Opened(_),
-            )
-            | Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Ok(_) | Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
             Err(error) => return Err(error.into()),
         }
     }
@@ -219,6 +215,10 @@ pub fn run(arguments: &[String]) -> Result<()> {
     if has("--transcribe") {
         let audio = value("--transcribe").context("Usage : --transcribe AUDIO.wav")?;
         return transcribe(&root, &config, audio);
+    }
+    if has("--rehearse") {
+        let audio = value("--rehearse").context("Usage : --rehearse AUDIO.wav")?;
+        return service::rehearse(root, &config, audio.into());
     }
     if let Some(preview) = preview {
         config.paused = true;

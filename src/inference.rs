@@ -3,8 +3,11 @@
 //! `gachascribe-engine` stands beside the application and speaks one JSON
 //! object a line ([`protocol`]). Ending it gives the GPU's memory back whole;
 //! only the application's own child is ever ended.
-use crate::storage::{Clip, Settings};
-use anyhow::{Context, Result, bail, ensure};
+use crate::{
+    audio::NoSpeech,
+    storage::{Clip, Settings},
+};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use protocol::{EngineAsked, EngineSaid};
 use std::{
     io::{BufRead as _, BufReader, Write as _},
@@ -258,41 +261,114 @@ pub fn transcribe(
     crate::audio::check_speech_input(&samples, rate)?;
     drop(samples);
     available(root, settings)?;
-    let text = heard(pool, root, clip, settings, cancelled, report).inspect_err(|_| {
+    let text = heard(pool, root, &clip.audio, settings, cancelled, report).inspect_err(|_| {
         // Whatever went wrong, the next recording starts from a fresh engine.
         *pool = None;
     })?;
     ensure!(
-        text.chars().any(|c| ('\u{3400}'..='\u{9fff}').contains(&c)),
-        "Aucune parole chinoise reconnue avec certitude. Écouter l’audio et réessayer."
+        crate::audio::is_speech(&text),
+        NoSpeech("Aucune parole chinoise reconnue avec certitude. Écouter l’audio et réessayer.")
     );
     Ok(text)
 }
-fn heard(
+/// The words of a line still being said, empty while none is recognized. Its
+/// sound passes through the engine's folder and is never kept.
+///
+/// # Errors
+///
+/// Why the engine could not hear it.
+pub fn transcribe_growing(
     pool: &mut Option<Worker>,
     root: &Path,
-    clip: &Clip,
+    line: &crate::capture::Growing,
     settings: &Settings,
     cancelled: &AtomicBool,
     report: &dyn Fn(WhisperState),
 ) -> Result<String> {
+    if crate::audio::check_speech_input(&line.samples, line.rate).is_err() {
+        return Ok(String::new());
+    }
+    let audio = engine_home(root).join("growing.wav");
+    crate::capture::write_wav(&audio, &line.samples, line.rate)?;
+    let text = heard(pool, root, &audio, settings, cancelled, report);
+    let _ = std::fs::remove_file(&audio);
+    let text = text.inspect_err(|_| *pool = None)?;
+    Ok(if crate::audio::is_speech(&text) {
+        text
+    } else {
+        String::new()
+    })
+}
+/// Loads the Whisper of `settings`, so that the first line finds it ready.
+///
+/// # Errors
+///
+/// Why it does not load.
+pub fn warm(
+    pool: &mut Option<Worker>,
+    root: &Path,
+    settings: &Settings,
+    cancelled: &AtomicBool,
+    report: &dyn Fn(WhisperState),
+) -> Result<()> {
+    if pool.as_ref().is_some_and(|w| w.model == settings.whisper()) {
+        return Ok(());
+    }
+    available(root, settings)?;
+    *pool = None;
+    let worker = awake(pool, root, settings, report)?;
+    wait(worker, cancelled, report, |said| {
+        matches!(said, EngineSaid::Ready { .. }).then_some(Ok(()))
+    })
+    .inspect_err(|_| *pool = None)
+}
+/// The engine holding the Whisper of `settings`, started if none does.
+fn awake<'a>(
+    pool: &'a mut Option<Worker>,
+    root: &Path,
+    settings: &Settings,
+    report: &dyn Fn(WhisperState),
+) -> Result<&'a mut Worker> {
     let model = settings.whisper();
     if pool.as_ref().is_some_and(|worker| worker.model != model) {
         *pool = None;
     }
-    let worker = match pool {
+    Ok(match pool {
         Some(worker) => worker,
         None => {
             report(WhisperState::Loading { share: None });
             pool.insert(Worker::start(root, model)?)
         }
-    };
+    })
+}
+fn heard(
+    pool: &mut Option<Worker>,
+    root: &Path,
+    audio: &Path,
+    settings: &Settings,
+    cancelled: &AtomicBool,
+    report: &dyn Fn(WhisperState),
+) -> Result<String> {
+    let worker = awake(pool, root, settings, report)?;
     worker.asked += 1;
     let wanted = worker.asked;
     worker.ask(&EngineAsked::Transcribe {
         id: wanted,
-        audio: clip.audio.clone(),
+        audio: audio.into(),
     })?;
+    wait(worker, cancelled, report, |said| match said {
+        EngineSaid::Heard { id, text } if *id == wanted => Some(Ok(text.clone())),
+        EngineSaid::Refused { id, reason } if *id == wanted => Some(Err(anyhow!("{reason}"))),
+        _ => None,
+    })
+}
+/// Follows what `worker` says until `answer` finds what it waits for.
+fn wait<T>(
+    worker: &mut Worker,
+    cancelled: &AtomicBool,
+    report: &dyn Fn(WhisperState),
+    answer: impl Fn(&EngineSaid) -> Option<Result<T>>,
+) -> Result<T> {
     let started = Instant::now();
     loop {
         ensure!(
@@ -303,18 +379,15 @@ fn heard(
             started.elapsed() < PATIENCE,
             "Délai de 10 minutes dépassé. Capture conservée."
         );
-        match worker.hear()? {
-            Some(EngineSaid::Heard { id, text }) if id == wanted => return Ok(text),
-            Some(EngineSaid::Refused { id, reason }) if id == wanted => bail!("{reason}"),
-            Some(EngineSaid::Missing { .. }) => {
-                bail!("Le modèle Whisper installé ne convient pas à ce moteur. Le réinstaller.")
-            }
-            Some(said) => {
-                if let Some(state) = WhisperState::of(&said) {
-                    report(state);
-                }
-            }
-            None => {}
+        let Some(said) = worker.hear()? else { continue };
+        if matches!(said, EngineSaid::Missing { .. }) {
+            bail!("Le modèle Whisper installé ne convient pas à ce moteur. Le réinstaller.");
+        }
+        if let Some(state) = WhisperState::of(&said) {
+            report(state);
+        }
+        if let Some(answer) = answer(&said) {
+            return answer;
         }
     }
 }

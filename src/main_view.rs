@@ -177,7 +177,7 @@ fn notice(text: &str) -> Element<Message> {
 }
 pub fn status(app: &Application) -> &'static str {
     match mini::status(&app.state) {
-        Status::Recording if app.state.realtime => "Écoute continue",
+        Status::Recording if app.state.realtime => "Sous-titres en direct",
         Status::Recording => "Enregistrement",
         Status::Starting => "Démarrage…",
         Status::Transcribing => "Transcription…",
@@ -195,6 +195,9 @@ fn home(app: &Application) -> Element<Message> {
     }
     if let Some(error) = &app.state.error {
         page = page.child(card(p::Label::new(error).size(14.0).color(ink(EMBER))));
+    } else if let Some(reason) = &app.state.waiting {
+        let waits = format!("La traduction est en attente. {reason}");
+        page = page.child(card(p::Label::new(waits).size(14.0).color(ink(EMBER))));
     }
     page.child(
         p::Stack::row()
@@ -235,36 +238,53 @@ fn hero(app: &Application) -> Element<Message> {
     } else {
         state
     };
-    let actions = row()
-        .gap(10.0)
-        .child(
-            Button::new(if active { "Arrêter" } else { "Enregistrer" })
-                .key("record")
-                .icon(if active { Icon::Stop } else { Icon::Microphone })
-                .intent(if active { Intent::Danger } else { Intent::Primary })
-                .on_press(Message::Toggle),
-        )
-        .child(
-            Button::new(if app.state.realtime {
-                "Arrêter l’écoute"
-            } else {
-                "Écoute continue"
-            })
-            .icon(Icon::Activity)
-            .emphasis(Emphasis::Soft)
-            .intent(Intent::Secondary)
-            .tooltip("Découpe le son du jeu aux silences et transcrit chaque morceau ; la traduction suit à l’arrêt.")
-            .on_press(Message::Realtime),
-        )
-        .child(tool(
-            if app.state.paused { Icon::Play } else { Icon::Pause },
-            if app.state.paused {
-                "Reprendre transcriptions et traductions"
-            } else {
-                "Mettre transcriptions et traductions en pause"
-            },
-            Message::Pause,
-        ));
+    // One button stops whichever is under way.
+    let mut actions = row().gap(10.0).child(
+        Button::new(match (active, app.state.realtime) {
+            (true, true) => "Arrêter les sous-titres",
+            (true, false) => "Arrêter",
+            _ => "Enregistrer",
+        })
+        .key("record")
+        .icon(if active { Icon::Stop } else { Icon::Microphone })
+        .intent(if active {
+            Intent::Danger
+        } else {
+            Intent::Primary
+        })
+        .on_press(Message::Toggle),
+    );
+    if !active {
+        actions = actions.child(
+            Button::new("Sous-titres en direct")
+                .key("live")
+                .icon(Icon::Activity)
+                .emphasis(Emphasis::Soft)
+                .intent(Intent::Secondary)
+                .tooltip(format!(
+                    "Écoute le jeu sans arrêt : chaque réplique s’écrit et se traduit dans la barre · {}",
+                    crate::ui::LIVE_KEY
+                ))
+                .on_press(Message::Realtime),
+        );
+    }
+    let actions = actions.child(tool(
+        if app.state.paused {
+            Icon::Play
+        } else {
+            Icon::Pause
+        },
+        if app.state.paused {
+            "Reprendre transcriptions et traductions"
+        } else {
+            "Mettre transcriptions et traductions en pause"
+        },
+        Message::Pause,
+    ));
+    let shortcut = match app.state.realtime {
+        true => crate::ui::LIVE_KEY,
+        false => &app.config.hotkey,
+    };
     let copy = p::Stack::column()
         .gap(12.0)
         .child(overline("SON DU JEU"))
@@ -283,7 +303,7 @@ fn hero(app: &Application) -> Element<Message> {
         .child(
             row()
                 .gap(8.0)
-                .child(Kbd::chord(app.config.hotkey.split('+')).size(Size::Sm))
+                .child(Kbd::chord(shortcut.split('+')).size(Size::Sm))
                 .child(muted("démarre puis arrête, même en jeu")),
         );
     p::Stack::z()

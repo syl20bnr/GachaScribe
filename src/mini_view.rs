@@ -175,9 +175,9 @@ fn controls(app: &Application) -> Element<Message> {
                     Icon::Activity,
                     "bar-realtime",
                     if app.state.realtime {
-                        "Arrêter l’écoute continue"
+                        "Arrêter les sous-titres en direct · Ctrl+F10"
                     } else {
-                        "Écoute continue"
+                        "Sous-titres en direct · Ctrl+F10"
                     },
                     Message::Realtime,
                 ))

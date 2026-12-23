@@ -1,6 +1,8 @@
 //! Word blocks are measured together by Ueye; no character/syllable guessing.
 use crate::{
     design::{self, CREAM, EMBER, GOLD, INK, JADE, LILAC, fill, ink, sides, veil},
+    plan::Draft,
+    service::Snapshot,
     storage::{Clip, Entry},
     ui::{Application, Message},
 };
@@ -14,6 +16,7 @@ use ueye::{prelude::*, primitives as p};
 
 const WORDS: f32 = 32.0;
 const PINYIN: f32 = 15.0;
+const SINCE: f32 = 16.0;
 
 pub fn valid_alignment(entry: &Entry) -> bool {
     !entry.segments.is_empty()
@@ -97,10 +100,77 @@ fn short(definition: &str) -> String {
     }
     line.chars().take(LONGEST).chain(['…']).collect()
 }
-/// The latest phrase: its words over their pronunciation, then its meaning.
+/// What live subtitles show: a line and its meaning, and above it what was
+/// said since. A line keeps its place until the next one has a meaning too,
+/// so that there is time to read it.
+#[derive(Debug, PartialEq)]
+struct Said<'a> {
+    since: String,
+    line: Option<&'a Clip>,
+}
+impl<'a> Said<'a> {
+    fn of(state: &'a Snapshot) -> Self {
+        let lines = || {
+            let ids = state.live.lines.iter().rev();
+            ids.filter_map(|id| state.clip(id))
+                .filter(|clip| !clip.transcript.is_empty())
+        };
+        // With no translation to come, the last words said are the line.
+        let translated = |clip: &&Clip| {
+            clip.entry.is_some()
+                || draft(state, clip).is_some_and(|draft| !draft.translation.is_empty())
+        };
+        let line = lines()
+            .find(|clip| state.waiting.is_some() || translated(clip))
+            .or_else(|| lines().next());
+        let mut since: Vec<&str> = lines()
+            .take_while(|clip| line.is_some_and(|line| line.id != clip.id))
+            .map(|clip| clip.transcript.as_str())
+            .collect();
+        since.reverse();
+        since.push(&state.live.hearing);
+        since.retain(|words| !words.is_empty());
+        Self {
+            since: since.join(" "),
+            line,
+        }
+    }
+}
+fn draft<'a>(state: &'a Snapshot, clip: &Clip) -> Option<&'a Draft> {
+    let mut drafts = state.drafts.iter();
+    drafts
+        .find(|(id, _)| *id == clip.id)
+        .map(|(_, draft)| draft)
+}
+/// The end of `words`, which are the ones being said.
+fn end(words: &str) -> String {
+    const LONGEST: usize = 46;
+    let count = words.chars().count();
+    if count <= LONGEST {
+        return words.into();
+    }
+    let kept = words.chars().skip(count - LONGEST);
+    ['…'].into_iter().chain(kept).collect()
+}
+/// What Whisper still does before it can hear anything.
+fn preparing(state: &Snapshot) -> Option<String> {
+    use crate::inference::WhisperState;
+    match &state.whisper {
+        WhisperState::Loading { share: None } => Some("Whisper se charge…".into()),
+        WhisperState::Loading { share: Some(share) } => {
+            Some(format!("Whisper se prépare… {:.0} %", share * 100.0))
+        }
+        WhisperState::Tuning => Some("Whisper se prépare…".into()),
+        _ => None,
+    }
+}
+/// The bar's text: live subtitles, or the latest phrase.
 pub fn view(app: &Application) -> Element<Message> {
+    if app.state.realtime {
+        return live(app);
+    }
     let column = p::Stack::column().width(fill()).gap(4.0);
-    let listening = app.state.realtime || app.state.recording || app.state.starting;
+    let listening = app.state.recording || app.state.starting;
     // What failed before is history once the next capture is under way.
     let latest =
         crate::mini::latest(&app.state).filter(|clip| !(listening && clip.error.is_some()));
@@ -116,26 +186,80 @@ pub fn view(app: &Application) -> Element<Message> {
                 CREAM,
             ))
             .child(centered(
-                &format!("{} démarre et arrête la capture", app.config.hotkey),
+                &format!(
+                    "{} démarre et arrête la capture · {} les sous-titres en direct",
+                    app.config.hotkey,
+                    crate::ui::LIVE_KEY
+                ),
                 15.0,
                 LILAC,
             ))
             .into();
     };
-    let Some(entry) = &clip.entry else {
-        let waiting = clip
-            .error
-            .clone()
-            .unwrap_or_else(|| format!("{}…", crate::main_view::status(app).trim_end_matches('…')));
-        let color = if clip.error.is_some() { EMBER } else { LILAC };
-        return if clip.transcript.is_empty() {
-            column.child(centered(&waiting, 22.0, color)).into()
-        } else {
-            column
-                .child(centered(&clip.transcript, WORDS, CREAM))
-                .child(centered(&waiting, 16.0, color))
-                .into()
+    if clip.transcript.is_empty() && clip.entry.is_none() {
+        let (waiting, color) = waiting(app, clip);
+        return column.child(centered(&waiting, 22.0, color)).into();
+    }
+    column.child(phrase(app, clip)).into()
+}
+fn live(app: &Application) -> Element<Message> {
+    let column = p::Stack::column().width(fill()).gap(4.0);
+    let said = Said::of(&app.state);
+    let Some(line) = said.line else {
+        let preparing = preparing(&app.state);
+        let words = match (&preparing, said.since.is_empty()) {
+            (Some(preparing), _) => preparing.clone(),
+            (None, true) => "J’écoute le jeu…".into(),
+            (None, false) => end(&said.since),
         };
+        let help = match preparing {
+            Some(_) => "Les répliques entendues d’ici là s’écriront ensuite",
+            None => "Les répliques s’écrivent ici, puis se traduisent",
+        };
+        return column
+            .child(centered(&words, 26.0, CREAM))
+            .child(centered(help, 15.0, LILAC))
+            .into();
+    };
+    // Its place stays when nothing is said, so that the line does not move.
+    column
+        .child(
+            centered(&end(&said.since), SINCE, GOLD)
+                .key("since")
+                .height(p::Length::Px(SINCE * 1.2)),
+        )
+        .child(phrase(app, line))
+        .into()
+}
+/// What a phrase without a meaning waits for, or why it has none.
+fn waiting(app: &Application, clip: &Clip) -> (String, Color) {
+    if let Some(error) = &clip.error {
+        return (error.clone(), EMBER);
+    }
+    if let Some(reason) = &app.state.waiting {
+        return (reason.clone(), EMBER);
+    }
+    let status = match app.state.realtime {
+        true => "Traduction",
+        false => crate::main_view::status(app).trim_end_matches('…'),
+    };
+    (format!("{status}…"), LILAC)
+}
+/// A phrase: its words over their pronunciation, then its meaning.
+fn phrase(app: &Application, clip: &Clip) -> Element<Message> {
+    let column = p::Stack::column().width(fill()).gap(4.0);
+    let meaning = design::rgb(240, 241, 252);
+    let Some(entry) = &clip.entry else {
+        let column = column.child(centered(&clip.transcript, WORDS, CREAM));
+        let Some(draft) = draft(&app.state, clip) else {
+            let (waiting, color) = waiting(app, clip);
+            return column.child(centered(&waiting, 16.0, color)).into();
+        };
+        // The reading as it comes; its words can be kept once it is whole.
+        return column
+            .child(centered(&draft.pinyin, PINYIN, LILAC))
+            .child(centered(&draft.translation, 18.0, meaning))
+            .into();
     };
     let column = if valid_alignment(entry) {
         let words = (0..entry.segments.len()).map(|index| word(app, clip, entry, index));
@@ -160,17 +284,58 @@ pub fn view(app: &Application) -> Element<Message> {
             .child(centered(&entry.pinyin, PINYIN, LILAC))
     };
     column
-        .child(centered(
-            &entry.translation,
-            18.0,
-            design::rgb(240, 241, 252),
-        ))
+        .child(centered(&entry.translation, 18.0, meaning))
         .into()
 }
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::storage::AlignedWord;
+    use crate::storage::{AlignedWord, Settings};
+
+    #[test]
+    fn a_line_stays_until_the_next_one_has_a_meaning() {
+        let root = tempfile::tempdir().unwrap();
+        let settings = Settings::new(root.path());
+        let mut state = Snapshot::empty();
+        assert_eq!(Said::of(&state).line, None);
+        state.live.hearing = "你就".into();
+        assert_eq!(Said::of(&state).since, "你就");
+        for (id, words) in [("a", "你就是死神"), ("silent", ""), ("b", "给你们看")] {
+            let mut clip = Clip::new(root.path(), &settings);
+            clip.id = id.into();
+            clip.transcript = words.into();
+            state.live.lines.push(id.into());
+            state.clips_mut().push(clip);
+        }
+        state.live.hearing = "快跑".into();
+        // Nothing is translated: the last line is shown at once.
+        let shown = |state: &Snapshot| {
+            let said = Said::of(state);
+            (said.line.unwrap().id.clone(), said.since)
+        };
+        assert_eq!(shown(&state), ("b".into(), "快跑".into()));
+        let meaning = |translation: &str| Draft {
+            pinyin: String::new(),
+            translation: translation.into(),
+        };
+        state.drafts = vec![("a".into(), meaning("Tu es"))];
+        assert_eq!(shown(&state), ("a".into(), "给你们看 快跑".into()));
+        state.drafts.push(("b".into(), meaning("")));
+        assert_eq!(shown(&state).0, "a");
+        state.drafts[1].1 = meaning("Re");
+        assert_eq!(shown(&state), ("b".into(), "快跑".into()));
+        // No meaning will come: the words go on alone.
+        state.drafts.pop();
+        state.waiting = Some("Connecter ChatGPT".into());
+        assert_eq!(shown(&state), ("b".into(), "快跑".into()));
+    }
+    #[test]
+    fn the_words_being_said_show_their_end() {
+        assert_eq!(end("你好"), "你好");
+        let long = "一".repeat(60) + "完";
+        assert_eq!(end(&long).chars().count(), 47);
+        assert!(end(&long).starts_with('…') && end(&long).ends_with('完'));
+    }
     #[test]
     fn alignment_requires_exact_exhaustive_groups_and_real_pronunciation() {
         let mut entry:Entry=serde_json::from_str(r#"{"chinese":"你好！","pinyin":"Nǐ hǎo!","translation":"Bonjour !","vocabulary":[],"uncertainty":[]}"#).unwrap();

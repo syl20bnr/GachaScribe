@@ -27,7 +27,8 @@ pub fn view(app: &Application) -> Element<Message> {
                 .gap(16.0)
                 .child(chatgpt(app))
                 .child(subtitles(app))
-                .child(notebook()),
+                .child(notebook())
+                .child(crate::update_view::about(app)),
         )
         .into()
 }

@@ -88,6 +88,7 @@ impl Shared {
                     changed = true;
                 }
                 changed |= app.tick();
+                changed |= app.follow_updates();
                 let recording = app.state.recording || app.state.starting;
                 drop(app);
                 if changed {

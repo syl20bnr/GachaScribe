@@ -74,10 +74,14 @@ impl<'a> Preview<'a> {
         if let Some(audio) = self.value("--preview-audio") {
             mini::preview_audio(app, Path::new(audio))?;
         }
+        if let Some(update) = self.value("--preview-update") {
+            app.updates.status = crate::update_view::preview(update)?;
+        }
         app.page = match self.value("--preview-page") {
             Some("phrases") => Page::Phrases,
             Some("dictionary") => Page::Dictionary,
             Some("settings") => Page::Settings,
+            Some("update") => Page::Update,
             None | Some("home") => Page::Home,
             Some(page) => anyhow::bail!("Page inconnue : {page}"),
         };

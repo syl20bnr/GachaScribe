@@ -5,6 +5,7 @@ use crate::{
     notebook, plan,
     service::{Command, Service, Snapshot},
     storage::{self, Settings},
+    update,
 };
 use std::{
     path::PathBuf,
@@ -24,6 +25,8 @@ pub enum Page {
     Phrases,
     Dictionary,
     Settings,
+    /// A new version, or looking for one.
+    Update,
 }
 #[derive(Clone, Debug)]
 pub enum Message {
@@ -52,6 +55,9 @@ pub enum Message {
     InstallWhisper,
     CancelInstall,
     OpenLink(String),
+    CheckUpdate,
+    InstallUpdate,
+    DismissUpdate,
     SignIn,
     SignOut,
     RefreshModels,
@@ -101,6 +107,7 @@ pub struct Application {
     /// The shortcut the settings last applied; the typed one is `config.hotkey`.
     pub hotkey_requested: String,
     pub models: Vec<(String, String)>,
+    pub updates: update::Updates,
     /// Whether ChatGPT is signed in, read when that can have changed.
     pub connected: bool,
     auth_rx: mpsc::Receiver<Result<Vec<(String, String)>, String>>,
@@ -126,6 +133,7 @@ impl Application {
         };
         Ok(Self {
             library_server: None,
+            updates: update::Updates::new(&root),
             dictionary_refresh: Instant::now(),
             hotkey_requested: config.hotkey.clone(),
             service,
@@ -214,6 +222,22 @@ impl Application {
             self.update(answer);
         }
         changed
+    }
+    /// Looks for a new version when it is time, and quits for the one that is
+    /// ready: it starts once this one has ended.
+    pub fn follow_updates(&mut self) -> bool {
+        if self.read_only {
+            return false;
+        }
+        let changed = self.updates.follow(Instant::now(), update::check);
+        // A capture begun meanwhile goes to its end first.
+        if self.updates.restart.is_some() && !self.capturing() {
+            self.quitting = true;
+        }
+        changed || self.quitting
+    }
+    fn capturing(&self) -> bool {
+        self.state.recording || self.state.starting
     }
     /// The system took the shortcut, or refused it and kept `active`.
     pub fn hotkey_answered(&mut self, result: Result<String, String>, active: String) {
@@ -358,6 +382,21 @@ impl Application {
             Message::InstallWhisper => self.service.send(Command::InstallWhisper),
             Message::CancelInstall => self.service.send(Command::CancelInstall),
             Message::OpenLink(url) => self.open(url),
+            Message::CheckUpdate => {
+                self.page = Page::Update;
+                self.updates.ask(update::check);
+            }
+            Message::InstallUpdate => {
+                if self.capturing() {
+                    self.notice = "Arrêter la capture avant de mettre à jour.".into();
+                } else {
+                    self.updates.install();
+                }
+            }
+            Message::DismissUpdate => {
+                self.updates.dismiss();
+                self.page = Page::Settings;
+            }
             Message::SaveSettings => {
                 if self
                     .config

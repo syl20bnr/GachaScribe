@@ -2777,6 +2777,7 @@ dependencies = [
  "rfd",
  "rustix 1.1.6",
  "scraper",
+ "semver",
  "serde",
  "serde_json",
  "sha2",

@@ -32,6 +32,8 @@ mod storage;
 mod subtitles;
 mod tray;
 mod ui;
+mod update;
+mod update_view;
 
 use anyhow::{Context as _, Result};
 use preview::Preview;
@@ -227,12 +229,20 @@ pub fn run(arguments: &[String]) -> Result<()> {
         let _ = std::fs::remove_dir_all(root);
         return drawn;
     }
-    let app = ui::Application::new(root, config)?;
-    open(app, has("--mini"), has("--background"))
+    let mut app = ui::Application::new(root, config)?;
+    if has(update::FAILED) {
+        app.updates.came_back();
+        app.page = ui::Page::Update;
+    }
+    let restart = open(app, has("--mini"), has("--background"))?;
+    // The new version takes the data over.
+    drop(root_guard);
+    restart.map_or(Ok(()), update::Restart::launch)
 }
 /// Runs the application until it quits: its main window on this thread, the bar
-/// and the tray on one of their own where the system allows it.
-fn open(mut app: ui::Application, mini: bool, background: bool) -> Result<()> {
+/// and the tray on one of their own where the system allows it. Answers with the
+/// new version to start in its place, if one was installed.
+fn open(mut app: ui::Application, mini: bool, background: bool) -> Result<Option<update::Restart>> {
     if !background {
         app.bar_shown = mini || app.desktop.mini;
         app.main_shown = !app.bar_shown;
@@ -249,11 +259,13 @@ fn open(mut app: ui::Application, mini: bool, background: bool) -> Result<()> {
             .inspect_err(|error| eprintln!("INSTANCE_ERROR {error:#}"))
             .ok()
     };
+    update::cleanup();
     let ran = run_windows(&shared, hotkey, commands, bar_key);
     // The windows may still hold the application: its end is not theirs.
     shared.act(None, Message::Quit);
-    shared.lock().service.stop();
-    ran
+    let mut app = shared.lock();
+    app.service.stop();
+    ran.map(|()| app.updates.restart.take())
 }
 /// Follows the shortcuts and the service until the application quits.
 fn follow(shared: &Shared, hotkeys: hotkeys::Hotkeys) -> std::thread::JoinHandle<()> {

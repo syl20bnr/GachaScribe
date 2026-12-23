@@ -26,6 +26,7 @@ pub fn view(app: &Application) -> Element<Message> {
         Page::Phrases => phrases(app),
         Page::Dictionary => crate::dictionary::view(app),
         Page::Settings => crate::settings_view::view(app),
+        Page::Update => crate::update_view::view(app),
     };
     let mut page = column().gap(16.0);
     if !app.notice.is_empty() {
@@ -68,7 +69,7 @@ fn sidebar(app: &Application) -> Element<Message> {
         let entry = NavItem::new(label)
             .key(format!("go-{page:?}"))
             .icon(icon)
-            .selected(app.page == page)
+            .selected(app.page == page || (page == Page::Settings && app.page == Page::Update))
             .glide_group("pages")
             .on_press(Message::Go(page));
         match count {
@@ -105,7 +106,7 @@ fn sidebar(app: &Application) -> Element<Message> {
         .header(p::Panel::new(brand).fill(Paint::None).padding(8.0))
         .navigation(pages)
         .footer(
-            column().gap(10.0).child(whisper_line(app)).child(
+            crate::update_view::reminder(app).child(whisper_line(app)).child(
                 Button::new("Sous-titres sur le jeu")
                     .icon(Icon::FrameCorners)
                     .emphasis(Emphasis::Soft)
@@ -147,6 +148,7 @@ fn top(app: &Application) -> Element<Message> {
         ),
         Page::Dictionary => ("Dictionnaire", "Les mots gardés depuis les répliques"),
         Page::Settings => ("Réglages", "Capture, transcription, traduction"),
+        Page::Update => ("Mise à jour", "La version installée et la suivante"),
     };
     p::Panel::new(
         p::Stack::column()

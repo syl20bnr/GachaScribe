@@ -199,18 +199,20 @@ fn home(app: &Application) -> Element<Message> {
         let waits = format!("La traduction est en attente. {reason}");
         page = page.child(card(p::Label::new(waits).size(14.0).color(ink(EMBER))));
     }
+    // Side by side, both columns end where the taller one does.
     page.child(
         p::Stack::row()
             .width(fill())
+            .align(p::Align::Stretch)
             .responsive(NARROW)
             .gap(16.0)
-            .child(column().fill(1.7).child(latest(app)))
+            .child(column().fill(1.7).child(latest(app).height(fill())))
             .child(
                 column()
                     .fill(1.0)
                     .gap(16.0)
                     .child(notebooks(app))
-                    .child(language(app)),
+                    .child(language(app).height(fill())),
             ),
     )
     .into()
@@ -331,9 +333,11 @@ fn hero(app: &Application) -> Element<Message> {
         )
         .into()
 }
-fn latest(app: &Application) -> Element<Message> {
+fn latest(app: &Application) -> p::Panel<Message> {
+    // As high as the notebook's heading beside it, with or without its button.
     let heading = row()
         .width(fill())
+        .height(p::Length::Px(32.0))
         .gap(8.0)
         .child(title("Dernière réplique"))
         .child(stretch());
@@ -345,8 +349,7 @@ fn latest(app: &Application) -> Element<Message> {
                     .title("Aucune réplique pour l’instant")
                     .description("Lancez un dialogue, puis enregistrez-le : le texte, le pinyin et la traduction arrivent ici."),
             ),
-        )
-        .into();
+        );
     };
     let heading = heading.child(
         Button::new("Toutes")
@@ -355,7 +358,7 @@ fn latest(app: &Application) -> Element<Message> {
             .size(Size::Sm)
             .on_press(Message::Go(Page::Phrases)),
     );
-    card(column().gap(14.0).child(heading).child(phrase(clip, 30.0))).into()
+    card(column().gap(14.0).child(heading).child(phrase(clip, 30.0)))
 }
 /// What a clip says, how, and what it means, with what can be done with it.
 fn phrase(clip: &Clip, size: f32) -> Element<Message> {
@@ -473,7 +476,7 @@ fn notebooks(app: &Application) -> Element<Message> {
     )
     .into()
 }
-fn language(app: &Application) -> Element<Message> {
+fn language(app: &Application) -> p::Panel<Message> {
     card(
         column().gap(12.0).child(title("Traduire en")).child(
             SegmentedControl::new(
@@ -492,7 +495,6 @@ fn language(app: &Application) -> Element<Message> {
             .on_select(|key| Message::Language(key.as_str().into())),
         ),
     )
-    .into()
 }
 fn phrases(app: &Application) -> Element<Message> {
     if app.state.clips.is_empty() {

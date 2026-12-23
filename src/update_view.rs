@@ -20,7 +20,7 @@ fn link(label: &str, url: &str) -> Button<Message> {
         .on_press(Message::OpenLink(url.into()))
 }
 /// The settings' last card.
-pub fn about(app: &Application) -> Element<Message> {
+pub fn about(app: &Application) -> p::Panel<Message> {
     let state = match &app.updates.status {
         Status::Available(release) => format!("La version {} est disponible.", release.version),
         _ => "Les nouvelles versions sont cherchées toutes les quatre heures.".into(),
@@ -55,7 +55,6 @@ pub fn about(app: &Application) -> Element<Message> {
             .child(author()),
     )
     .key("about")
-    .into()
 }
 /// Who made it, with a link to their profile.
 fn author() -> Element<Message> {

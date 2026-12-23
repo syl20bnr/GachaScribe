@@ -1,6 +1,6 @@
 //! The settings page, and how Whisper gets installed.
 use crate::{
-    design::{GOLD, card, column, ink, muted, percent, row, stretch, title},
+    design::{GOLD, card, column, fill, ink, muted, percent, row, stretch, title},
     inference::{WhisperState, protocol::DEFAULT_MODEL},
     main_view::setting,
     script::ChineseScript,
@@ -11,7 +11,8 @@ use ueye::{prelude::*, primitives as p};
 
 pub fn view(app: &Application) -> Element<Message> {
     p::Stack::row()
-        .width(p::Length::Fill(1.0))
+        .width(fill())
+        .align(p::Align::Stretch)
         .responsive(p::Breakpoint { below: 720.0 })
         .gap(16.0)
         .child(
@@ -19,7 +20,7 @@ pub fn view(app: &Application) -> Element<Message> {
                 .fill(1.0)
                 .gap(16.0)
                 .child(capture(app))
-                .child(whisper(app)),
+                .child(whisper(app).height(fill())),
         )
         .child(
             column()
@@ -28,7 +29,7 @@ pub fn view(app: &Application) -> Element<Message> {
                 .child(chatgpt(app))
                 .child(subtitles(app))
                 .child(notebook())
-                .child(crate::update_view::about(app)),
+                .child(crate::update_view::about(app).height(fill())),
         )
         .into()
 }
@@ -73,7 +74,7 @@ fn capture(app: &Application) -> Element<Message> {
     )
     .into()
 }
-fn whisper(app: &Application) -> Element<Message> {
+fn whisper(app: &Application) -> p::Panel<Message> {
     let models = Choices::new([
         ("whisper-large-v3-turbo-f16", "Turbo", "Le plus juste"),
         ("whisper-small-f16", "Small", "Plus léger"),
@@ -110,7 +111,6 @@ fn whisper(app: &Application) -> Element<Message> {
                 }),
             )),
     )
-    .into()
 }
 /// The Whisper models to choose from: key, name, what sets it apart.
 struct Choices([(&'static str, &'static str, &'static str); 4]);

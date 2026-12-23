@@ -40,7 +40,7 @@ use preview::Preview;
 use shared::Shared;
 use std::{
     path::{Path, PathBuf},
-    sync::{Arc, atomic::AtomicBool},
+    sync::atomic::AtomicBool,
     time::Duration,
 };
 use ui::Message;
@@ -50,13 +50,14 @@ pub const APP_NAME: &str = "GachaScribe";
 /// The name desktops know it by, as its Linux desktop entry and macOS bundle do.
 pub const APP_ID: &str = "io.github.syl20bnr.GachaScribe";
 /// What runs without a window: its errors are written, not shown.
-const TOOLS: [&str; 7] = [
+const TOOLS: [&str; 8] = [
     "--record",
     "--transcribe",
     "--preview",
     "--migrate-storage",
     "--serve-library",
     "--toggle-capture",
+    "--toggle-live",
     "--toggle-bar",
 ];
 
@@ -83,11 +84,6 @@ fn record(output: &str) -> Result<()> {
                 "LIVE_CAPTURE_ACTIVE device={device} file={}",
                 path.display()
             ),
-            Ok(
-                capture::Event::Analysis(_)
-                | capture::Event::Segment(..)
-                | capture::Event::Opened(_),
-            ) => {}
             Ok(capture::Event::Finished(result)) => {
                 let result = result.map_err(anyhow::Error::msg)?;
                 eprintln!(
@@ -98,7 +94,12 @@ fn record(output: &str) -> Result<()> {
                 );
                 return Ok(());
             }
-            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Ok(
+                capture::Event::Analysis(_)
+                | capture::Event::Segment(..)
+                | capture::Event::Opened(_),
+            )
+            | Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
             Err(error) => return Err(error.into()),
         }
     }
@@ -249,9 +250,29 @@ fn open(mut app: ui::Application, mini: bool, background: bool) -> Result<Option
     }
     let (hotkey, commands) = (app.config.hotkey.clone(), app.service.tx.clone());
     let shared = Shared::new(app);
-    let bar = shared.clone();
-    let toggle = move || bar.act(None, Message::ToggleBar);
-    let bar_key: hotkeys::BarShortcut = Some(("Ctrl+F9".into(), Arc::new(toggle)));
+    let fixed = |key: &str, title, name, message: Message| {
+        let shared = shared.clone();
+        hotkeys::Fixed {
+            key: key.into(),
+            title,
+            name,
+            act: Box::new(move || shared.act(None, message.clone())),
+        }
+    };
+    let keys = vec![
+        fixed(
+            ui::BAR_KEY,
+            "Afficher ou masquer les sous-titres",
+            "subtitles",
+            Message::ToggleBar,
+        ),
+        fixed(
+            ui::LIVE_KEY,
+            "Démarrer ou arrêter les sous-titres en direct",
+            "live",
+            Message::Realtime,
+        ),
+    ];
     #[cfg(unix)]
     let _listener = {
         let root = shared.lock().root.clone();
@@ -260,7 +281,7 @@ fn open(mut app: ui::Application, mini: bool, background: bool) -> Result<Option
             .ok()
     };
     update::cleanup();
-    let ran = run_windows(&shared, hotkey, commands, bar_key);
+    let ran = run_windows(&shared, hotkey, commands, keys);
     // The windows may still hold the application: its end is not theirs.
     shared.act(None, Message::Quit);
     let mut app = shared.lock();
@@ -277,7 +298,7 @@ fn run_windows(
     shared: &Shared,
     hotkey: String,
     commands: std::sync::mpsc::Sender<service::Command>,
-    bar_key: hotkeys::BarShortcut,
+    keys: Vec<hotkeys::Fixed>,
 ) -> Result<()> {
     // SAFETY: before any window. Refused when already set, as by a manifest.
     #[cfg(windows)]
@@ -287,7 +308,7 @@ fn run_windows(
         };
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
-    let hotkeys = hotkeys::Hotkeys::new(hotkey, commands, bar_key)?;
+    let hotkeys = hotkeys::Hotkeys::new(hotkey, commands, keys)?;
     let overlay = overlay::start(shared.clone())?;
     let follow = follow(shared, hotkeys);
     let ran = main_window::run(shared.clone(), || {});
@@ -301,9 +322,9 @@ fn run_windows(
     shared: &Shared,
     hotkey: String,
     commands: std::sync::mpsc::Sender<service::Command>,
-    bar_key: hotkeys::BarShortcut,
+    keys: Vec<hotkeys::Fixed>,
 ) -> Result<()> {
-    let (hotkeys, take) = hotkeys::Hotkeys::new(hotkey, commands, bar_key);
+    let (hotkeys, take) = hotkeys::Hotkeys::new(hotkey, commands, keys);
     let follow = follow(shared, hotkeys);
     let running = std::rc::Rc::new(std::cell::RefCell::new(None));
     let (held, with) = (running.clone(), shared.clone());

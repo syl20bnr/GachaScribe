@@ -1,6 +1,6 @@
 //! The shortcuts on Wayland, where only the desktop hears every key: its
 //! portal is asked for them, and the person may choose others there.
-use super::{Requests, refuse};
+use super::{Fixed, Requests, refuse};
 use anyhow::{Context as _, Result};
 use ashpd::{
     AppID,
@@ -15,7 +15,6 @@ use pollster::block_on;
 use std::sync::Arc;
 
 const CAPTURE: &str = "capture";
-const BAR: &str = "subtitles";
 
 /// `key` as the shortcuts specification writes it: `CTRL+SHIFT+F9`.
 fn trigger(key: &str) -> Result<String> {
@@ -40,7 +39,7 @@ fn trigger(key: &str) -> Result<String> {
 async fn bind(
     portal: &GlobalShortcuts,
     capture: &str,
-    bar: Option<&str>,
+    fixed: &[Fixed],
 ) -> Result<Session<GlobalShortcuts>> {
     let session = portal
         .create_session(CreateSessionOptions::default())
@@ -49,11 +48,11 @@ async fn bind(
         NewShortcut::new(CAPTURE, "Démarrer ou arrêter la capture")
             .preferred_trigger(trigger(capture)?.as_str()),
     ];
-    if let Some(bar) = bar {
-        wanted.push(
-            NewShortcut::new(BAR, "Afficher ou masquer les sous-titres")
-                .preferred_trigger(trigger(bar)?.as_str()),
-        );
+    for Fixed {
+        key, title, name, ..
+    } in fixed
+    {
+        wanted.push(NewShortcut::new(*name, *title).preferred_trigger(trigger(key)?.as_str()));
     }
     let bound = portal
         .bind_shortcuts(&session, &wanted, None, BindShortcutsOptions::default())
@@ -107,13 +106,15 @@ pub fn run(requests: Requests) -> Result<()> {
             while let Some(shortcut) = activated.next().await {
                 match shortcut.shortcut_id() {
                     CAPTURE => heard.capture(),
-                    BAR => heard.toggle_bar(),
-                    _ => {}
+                    name => {
+                        if let Some(fixed) = heard.fixed.iter().find(|fixed| fixed.name == name) {
+                            (fixed.act)();
+                        }
+                    }
                 }
             }
         });
     });
-    let bar = actions.bar.as_ref().map(|(key, _)| key.as_str());
     let mut session = None;
     let mut wanted = Some(initial);
     while let Some(key) = wanted {
@@ -122,7 +123,7 @@ pub fn run(requests: Requests) -> Result<()> {
             let session: Session<GlobalShortcuts> = session;
             let _ = block_on(session.close());
         }
-        let _ = results.send(match block_on(bind(&portal, &key, bar)) {
+        let _ = results.send(match block_on(bind(&portal, &key, &actions.fixed)) {
             Ok(bound) => {
                 session = Some(bound);
                 active.lock().unwrap().clone_from(&key);

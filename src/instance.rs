@@ -8,9 +8,15 @@ pub enum Ask {
     Open,
     ToggleCapture,
     ToggleBar,
+    ToggleLive,
 }
 impl Ask {
-    const ALL: [Self; 3] = [Self::Open, Self::ToggleCapture, Self::ToggleBar];
+    const ALL: [Self; 4] = [
+        Self::Open,
+        Self::ToggleCapture,
+        Self::ToggleBar,
+        Self::ToggleLive,
+    ];
 
     /// What the command line asks of a running instance: its window, unless
     /// an argument names something else.
@@ -20,6 +26,8 @@ impl Ask {
             Self::ToggleCapture
         } else if has("--toggle-bar") {
             Self::ToggleBar
+        } else if has("--toggle-live") {
+            Self::ToggleLive
         } else {
             Self::Open
         }
@@ -33,6 +41,7 @@ impl Ask {
             Self::Open => Message::OpenMain,
             Self::ToggleCapture => Message::Toggle,
             Self::ToggleBar => Message::ToggleBar,
+            Self::ToggleLive => Message::Realtime,
         }
     }
 }
@@ -139,9 +148,10 @@ mod tests {
         assert_eq!(of("--background"), Ask::Open);
         assert_eq!(of("--toggle-capture"), Ask::ToggleCapture);
         assert_eq!(of("--toggle-bar"), Ask::ToggleBar);
+        assert_eq!(of("--toggle-live"), Ask::ToggleLive);
         for ask in Ask::ALL {
             assert_eq!(Ask::numbered(ask as usize), Some(ask));
         }
-        assert_eq!(Ask::numbered(3), None);
+        assert_eq!(Ask::numbered(4), None);
     }
 }

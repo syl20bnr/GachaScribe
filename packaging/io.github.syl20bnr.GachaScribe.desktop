@@ -11,7 +11,12 @@ Terminal=false
 StartupWMClass=io.github.syl20bnr.GachaScribe
 Categories=Education;Languages;
 Keywords=chinese;mandarin;pinyin;subtitles;game;
-Actions=capture;bar;
+Actions=live;capture;bar;
+
+[Desktop Action live]
+Name=Start or stop live subtitles
+Name[fr]=Démarrer ou arrêter les sous-titres en direct
+Exec=gachascribe --toggle-live
 
 [Desktop Action capture]
 Name=Start or stop recording

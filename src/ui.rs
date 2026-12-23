@@ -79,6 +79,10 @@ pub enum Message {
     CloseMain,
     Quit,
 }
+/// The shortcuts that are always the same.
+pub const BAR_KEY: &str = "Ctrl+F9";
+pub const LIVE_KEY: &str = "Ctrl+F10";
+
 pub struct Application {
     library_server: Option<crate::library_server::Server>,
     dictionary_refresh: Instant,

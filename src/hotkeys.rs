@@ -13,27 +13,28 @@ use std::sync::{
 #[path = "hotkeys/portal.rs"]
 mod portal;
 
-/// A second shortcut, fixed, and what it does.
-pub type BarShortcut = Option<(String, Arc<dyn Fn() + Send + Sync>)>;
+/// A shortcut the settings do not change.
+pub struct Fixed {
+    pub key: String,
+    /// What it is for, as a desktop lists it, and the name it goes by there.
+    pub title: &'static str,
+    pub name: &'static str,
+    pub act: Box<dyn Fn() + Send + Sync>,
+}
 struct Actions {
     commands: mpsc::Sender<Command>,
-    bar: BarShortcut,
+    fixed: Vec<Fixed>,
 }
 impl Actions {
     fn capture(&self) {
         let _ = self.commands.send(Command::Toggle);
-    }
-    fn toggle_bar(&self) {
-        if let Some((_, toggle)) = &self.bar {
-            toggle();
-        }
     }
 }
 type Results = mpsc::Sender<Result<String, String>>;
 
 /// The shortcuts as the rest of the application sees them, from any thread.
 pub struct Hotkeys {
-    /// What the shortcut should be now; closing it releases both.
+    /// What the shortcut should be now; closing it releases them all.
     tx: Option<mpsc::Sender<String>>,
     pub results: mpsc::Receiver<Result<String, String>>,
     active: Arc<Mutex<String>>,
@@ -55,7 +56,7 @@ impl Hotkeys {
     fn pair(
         initial: String,
         commands: mpsc::Sender<Command>,
-        bar: BarShortcut,
+        fixed: Vec<Fixed>,
     ) -> (Self, Requests) {
         let (tx, asked) = mpsc::channel();
         let (tell, results) = mpsc::channel();
@@ -71,7 +72,7 @@ impl Hotkeys {
         };
         let requests = Requests {
             initial,
-            actions: Actions { commands, bar },
+            actions: Actions { commands, fixed },
             asked,
             results: tell,
             active,
@@ -117,13 +118,13 @@ impl Hotkeys {
     pub fn new(
         initial: String,
         commands: mpsc::Sender<Command>,
-        bar: BarShortcut,
+        fixed: Vec<Fixed>,
     ) -> anyhow::Result<Self> {
         use windows_sys::Win32::{
             System::Threading::GetCurrentThreadId,
             UI::WindowsAndMessaging::{DispatchMessageW, GetMessageW, MSG, TranslateMessage},
         };
-        let (mut handle, requests) = Self::pair(initial, commands, bar);
+        let (mut handle, requests) = Self::pair(initial, commands, fixed);
         let (ready, started) = mpsc::channel();
         handle.thread = Some(std::thread::spawn(move || {
             let mut registrar = match Registrar::new(requests) {
@@ -154,9 +155,9 @@ impl Hotkeys {
     pub fn new(
         initial: String,
         commands: mpsc::Sender<Command>,
-        bar: BarShortcut,
+        fixed: Vec<Fixed>,
     ) -> (Self, impl FnOnce() -> anyhow::Result<Registrar>) {
-        let (handle, requests) = Self::pair(initial, commands, bar);
+        let (handle, requests) = Self::pair(initial, commands, fixed);
         (handle, move || Registrar::new(requests))
     }
 }
@@ -167,9 +168,9 @@ impl Hotkeys {
     pub fn new(
         initial: String,
         commands: mpsc::Sender<Command>,
-        bar: BarShortcut,
+        fixed: Vec<Fixed>,
     ) -> anyhow::Result<Self> {
-        let (mut handle, requests) = Self::pair(initial, commands, bar);
+        let (mut handle, requests) = Self::pair(initial, commands, fixed);
         let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some_and(|name| !name.is_empty());
         handle.thread = Some(std::thread::Builder::new().name("shortcuts".into()).spawn(
             move || {
@@ -196,7 +197,7 @@ impl Hotkeys {
 #[cfg(target_os = "linux")]
 fn refuse(requests: &Requests, reason: &str) {
     let _ = requests.results.send(Err(format!(
-        "{reason}. Dans les réglages du bureau, associez une touche à « gachascribe --toggle-capture » et une autre à « gachascribe --toggle-bar »"
+        "{reason}. Dans les réglages du bureau, associez une touche à « gachascribe --toggle-capture », et d’autres à « gachascribe --toggle-live » et « gachascribe --toggle-bar »"
     )));
 }
 
@@ -205,7 +206,7 @@ pub struct Registrar {
     manager: GlobalHotKeyManager,
     held: Option<HotKey>,
     selected: Arc<AtomicU32>,
-    reserved: Option<HotKey>,
+    reserved: Vec<HotKey>,
     asked: mpsc::Receiver<String>,
     results: Results,
     active: Arc<Mutex<String>>,
@@ -221,19 +222,29 @@ impl Registrar {
         } = requests;
         let manager = GlobalHotKeyManager::new()?;
         let selected = Arc::new(AtomicU32::new(0));
-        let mut bar_error = None;
+        let mut refused = Vec::new();
         let take = |key: &str| -> anyhow::Result<HotKey> {
             let key = key.parse()?;
             manager.register(key)?;
             Ok(key)
         };
-        let reserved = actions.bar.as_ref().and_then(|(key, _)| {
-            take(key)
-                .inspect(|key| eprintln!("BAR_HOTKEY_READY {}", key.id()))
-                .map_err(|error| bar_error = Some(format!("Mini barre : {error}")))
-                .ok()
-        });
-        let (capture, bar) = (selected.clone(), reserved.map(|key| key.id()));
+        // One another application holds leaves the others.
+        let fixed: Vec<_> = actions
+            .fixed
+            .iter()
+            .map(|fixed| match take(&fixed.key) {
+                Ok(key) => {
+                    eprintln!("HOTKEY_READY {} {}", fixed.name, fixed.key);
+                    Some(key)
+                }
+                Err(error) => {
+                    refused.push(format!("{} ({}) : {error}", fixed.key, fixed.title));
+                    None
+                }
+            })
+            .collect();
+        let reserved = fixed.iter().flatten().copied().collect();
+        let capture = selected.clone();
         GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
             if event.state != HotKeyState::Pressed {
                 return;
@@ -241,8 +252,11 @@ impl Registrar {
             if event.id == capture.load(Ordering::SeqCst) {
                 eprintln!("HOTKEY_PRESSED {}", event.id);
                 actions.capture();
-            } else if Some(event.id) == bar {
-                actions.toggle_bar();
+            } else if let Some(at) = fixed
+                .iter()
+                .position(|key| key.is_some_and(|key| key.id() == event.id))
+            {
+                (actions.fixed[at].act)();
             }
         }));
         let mut registrar = Self {
@@ -255,7 +269,7 @@ impl Registrar {
             active,
         };
         registrar.configure(&initial);
-        if let Some(error) = bar_error {
+        for error in refused {
             let _ = registrar.results.send(Err(error));
         }
         Ok(registrar)
@@ -280,8 +294,8 @@ impl Registrar {
         let result = (|| -> anyhow::Result<()> {
             let hotkey: HotKey = key.parse()?;
             anyhow::ensure!(
-                self.reserved != Some(hotkey),
-                "Ctrl+F9 est réservé à la mini barre"
+                !self.reserved.contains(&hotkey),
+                "déjà pris par un autre raccourci de GachaScribe"
             );
             if self.held == Some(hotkey) {
                 return Ok(());
@@ -323,7 +337,12 @@ mod tests {
         let keys = Hotkeys::new(
             first.clone(),
             commands.clone(),
-            Some((reserved.clone(), Arc::new(|| {}))),
+            vec![Fixed {
+                key: reserved.clone(),
+                title: "test",
+                name: "test",
+                act: Box::new(|| {}),
+            }],
         )
         .unwrap();
         assert_eq!(
@@ -352,7 +371,7 @@ mod tests {
             Ok(second.clone())
         );
         drop(keys);
-        let keys = Hotkeys::new(second.clone(), commands, None).unwrap();
+        let keys = Hotkeys::new(second.clone(), commands, vec![]).unwrap();
         assert_eq!(
             keys.results.recv_timeout(Duration::from_secs(3)).unwrap(),
             Ok(second)

@@ -41,9 +41,20 @@ impl Tray {
     pub fn new(shared: Shared) -> anyhow::Result<Self> {
         let open = MenuItem::new(format!("Ouvrir {APP_NAME}"), true, None);
         // Only Windows aligns what follows a tab, as its own shortcuts.
-        let shortcut = if cfg!(windows) { "\tCtrl+F9" } else { "" };
+        let with = |label: &str, key: &str| match cfg!(windows) {
+            true => format!("{label}\t{key}"),
+            false => label.to_string(),
+        };
         let bar = MenuItem::new(
-            format!("Afficher / masquer les sous-titres{shortcut}"),
+            with("Afficher / masquer la barre", crate::ui::BAR_KEY),
+            true,
+            None,
+        );
+        let live = MenuItem::new(
+            with(
+                "Démarrer / arrêter les sous-titres en direct",
+                crate::ui::LIVE_KEY,
+            ),
             true,
             None,
         );
@@ -53,6 +64,7 @@ impl Tray {
         menu.append_items(&[
             &open,
             &bar,
+            &live,
             &capture,
             &PredefinedMenuItem::separator(),
             &quit,
@@ -60,6 +72,7 @@ impl Tray {
         let chosen = [
             (open.id().clone(), Message::OpenMain),
             (bar.id().clone(), Message::ToggleBar),
+            (live.id().clone(), Message::Realtime),
             (capture.id().clone(), Message::Toggle),
             (quit.id().clone(), Message::Quit),
         ];

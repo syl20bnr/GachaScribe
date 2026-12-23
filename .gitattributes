@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.webp binary
+*.ttf binary
+# Kept byte for byte: reference.json holds its hash.
+assets/vocabulaire_chinois_NTE.html -text
+assets/**/*.ttf filter=lfs diff=lfs merge=lfs -text
+assets/brand/*.png filter=lfs diff=lfs merge=lfs -text
+assets/brand/*.ico filter=lfs diff=lfs merge=lfs -text
+assets/brand/*.icns filter=lfs diff=lfs merge=lfs -text

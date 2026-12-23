@@ -1,0 +1,396 @@
+//! Whisper, transcribing in GachaScribe's own engine process.
+//!
+//! `gachascribe-engine.exe` stands beside the application and speaks one JSON
+//! object a line ([`protocol`]). Ending it gives the GPU's memory back whole;
+//! only the application's own child is ever ended.
+use crate::storage::{Clip, Settings};
+use anyhow::{Context, Result, bail, ensure};
+use protocol::{EngineAsked, EngineSaid};
+use std::{
+    io::{BufRead as _, BufReader, Write as _},
+    os::windows::process::CommandExt as _,
+    path::{Path, PathBuf},
+    process::{Child, ChildStdin, Command, Stdio},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+    time::{Duration, Instant},
+};
+
+// The engine's side of the protocol says and hears more than this one does.
+#[allow(dead_code)]
+#[path = "../engine/src/protocol.rs"]
+pub mod protocol;
+
+const ENGINE: &str = "gachascribe-engine.exe";
+/// What a package's folder holds once it was pulled whole: written last.
+const PACKAGE_CARD: &str = "metabolic.json";
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
+/// How long one recording may take, a first load and its kernels included.
+const PATIENCE: Duration = Duration::from_secs(600);
+const POLL: Duration = Duration::from_millis(40);
+
+/// What Whisper is doing, as the interface shows it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum WhisperState {
+    /// Installed and asleep: it loads when a recording needs it.
+    #[default]
+    Asleep,
+    /// Not installed. `problem` says why the last install failed.
+    Missing { problem: Option<String> },
+    /// The install asked for has not said anything yet.
+    Connecting,
+    /// The Console wants the person to enter `code` at `url`.
+    SigningIn { code: String, url: String },
+    /// Downloading; no total while it is unknown.
+    Pulling { done: u64, total: u64 },
+    /// Loading on the device: the share done, once known.
+    Loading { share: Option<f32> },
+    /// Compiling its kernels, the first time on this device.
+    Tuning,
+    /// Loaded, on the device named.
+    Ready { device: String },
+}
+
+impl WhisperState {
+    /// What the engine's `said` means for the interface, if anything.
+    fn of(said: &EngineSaid) -> Option<Self> {
+        Some(match said {
+            EngineSaid::Missing { problem, .. } => Self::Missing {
+                problem: problem.clone(),
+            },
+            EngineSaid::SigningIn { code, url } => Self::SigningIn {
+                code: code.clone(),
+                url: url.clone(),
+            },
+            EngineSaid::Pulling {
+                done_bytes,
+                total_bytes,
+                ..
+            } => Self::Pulling {
+                done: *done_bytes,
+                total: *total_bytes,
+            },
+            EngineSaid::Loading { done, total, .. } => Self::Loading {
+                share: (*total > 0).then(|| (*done as f32 / *total as f32).min(1.0)),
+            },
+            EngineSaid::Tuning { .. } => Self::Tuning,
+            EngineSaid::Ready { device, .. } => Self::Ready {
+                device: device.clone(),
+            },
+            _ => return None,
+        })
+    }
+    /// Whether an install is under way.
+    pub fn installing(&self) -> bool {
+        matches!(
+            self,
+            Self::Connecting | Self::SigningIn { .. } | Self::Pulling { .. }
+        )
+    }
+}
+
+fn engine_home(root: &Path) -> PathBuf {
+    root.join("engine")
+}
+fn engine_path() -> Result<PathBuf> {
+    let path = std::env::current_exe()?.with_file_name(ENGINE);
+    ensure!(
+        path.is_file(),
+        "Moteur de transcription absent : {}. Construire GachaScribe avec « xtask run ».",
+        path.display()
+    );
+    Ok(path)
+}
+/// Whether a store the engine reads holds the Whisper of `settings`.
+pub fn installed(root: &Path, settings: &Settings) -> bool {
+    let metabolic = std::env::home_dir().map(|home| home.join(".cache/metabolic/models"));
+    [Some(engine_home(root).join("models")), metabolic]
+        .into_iter()
+        .flatten()
+        .any(|store| store.join(settings.whisper()).join(PACKAGE_CARD).is_file())
+}
+pub fn state_at_rest(root: &Path, settings: &Settings) -> WhisperState {
+    if installed(root, settings) {
+        WhisperState::Asleep
+    } else {
+        WhisperState::Missing { problem: None }
+    }
+}
+/// # Errors
+///
+/// Why a recording could not be transcribed now.
+pub fn available(root: &Path, settings: &Settings) -> Result<()> {
+    ensure!(
+        installed(root, settings),
+        "Whisper n’est pas installé. Ouvrir les réglages pour l’installer."
+    );
+    engine_path().map(drop)
+}
+
+/// The engine's process, holding one Whisper on the GPU between recordings.
+pub struct Worker {
+    child: Child,
+    input: Option<ChildStdin>,
+    said: mpsc::Receiver<EngineSaid>,
+    model: String,
+    log: PathBuf,
+    asked: u64,
+}
+impl Drop for Worker {
+    fn drop(&mut self) {
+        // Closing its input is how it is asked to leave; a GPU call under way
+        // would keep it, so it is not waited for.
+        self.input.take();
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+impl Worker {
+    fn start(root: &Path, model: &str) -> Result<Self> {
+        let home = engine_home(root);
+        std::fs::create_dir_all(&home)?;
+        let log = home.join("engine.log");
+        let mut child = Command::new(engine_path()?)
+            .arg("--home")
+            .arg(&home)
+            .args(["--model", model, "--language", "zh"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(std::fs::File::create(&log)?)
+            .creation_flags(CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS)
+            .spawn()
+            .context("Démarrage du moteur de transcription")?;
+        let output = child.stdout.take().context("Canal du moteur fermé")?;
+        let (tell, said) = mpsc::channel();
+        std::thread::spawn(move || {
+            for line in BufReader::new(output).lines() {
+                let Ok(line) = line else { return };
+                if let Ok(said) = serde_json::from_str(&line)
+                    && tell.send(said).is_err()
+                {
+                    return;
+                }
+            }
+        });
+        Ok(Self {
+            input: child.stdin.take(),
+            child,
+            said,
+            model: model.into(),
+            log,
+            asked: 0,
+        })
+    }
+    fn ask(&mut self, ask: &EngineAsked) -> Result<()> {
+        let input = self.input.as_mut().context("Canal du moteur fermé")?;
+        writeln!(input, "{}", serde_json::to_string(ask)?)?;
+        Ok(input.flush()?)
+    }
+    /// What the engine says next, or none for now.
+    fn hear(&mut self) -> Result<Option<EngineSaid>> {
+        match self.said.recv_timeout(POLL) {
+            Ok(EngineSaid::Failed { reason }) => {
+                bail!("{reason} · journal : {}", self.log.display())
+            }
+            Ok(said) => Ok(Some(said)),
+            Err(mpsc::RecvTimeoutError::Timeout) => Ok(None),
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                let status = self.child.wait()?;
+                bail!(
+                    "Le moteur de transcription s’est arrêté ({status}). {} · journal : {}",
+                    last_words(&self.log),
+                    self.log.display()
+                );
+            }
+        }
+    }
+}
+/// The end of the engine's log, for a message.
+fn last_words(log: &Path) -> String {
+    let log = std::fs::read(log).unwrap_or_default();
+    let log = String::from_utf8_lossy(&log);
+    let skipped = log.chars().count().saturating_sub(600);
+    log.chars().skip(skipped).collect::<String>().trim().into()
+}
+
+/// The words `clip` says, transcribed by the Whisper of `settings`, which
+/// `pool` keeps loaded for the next one. `report` hears what Whisper does.
+///
+/// # Errors
+///
+/// Why there are no words; the recording is kept whatever happens.
+pub fn transcribe(
+    pool: &mut Option<Worker>,
+    root: &Path,
+    clip: &Clip,
+    settings: &Settings,
+    cancelled: &AtomicBool,
+    report: &dyn Fn(WhisperState),
+) -> Result<String> {
+    let reader = hound::WavReader::open(&clip.audio)?;
+    let rate = reader.spec().sample_rate;
+    let samples = reader
+        .into_samples::<f32>()
+        .collect::<Result<Vec<_>, _>>()?;
+    crate::audio::check_speech_input(&samples, rate)?;
+    drop(samples);
+    available(root, settings)?;
+    let text = heard(pool, root, clip, settings, cancelled, report).inspect_err(|_| {
+        // Whatever went wrong, the next recording starts from a fresh engine.
+        *pool = None;
+    })?;
+    ensure!(
+        text.chars().any(|c| ('\u{3400}'..='\u{9fff}').contains(&c)),
+        "Aucune parole chinoise reconnue avec certitude. Écouter l’audio et réessayer."
+    );
+    Ok(text)
+}
+fn heard(
+    pool: &mut Option<Worker>,
+    root: &Path,
+    clip: &Clip,
+    settings: &Settings,
+    cancelled: &AtomicBool,
+    report: &dyn Fn(WhisperState),
+) -> Result<String> {
+    let model = settings.whisper();
+    if pool.as_ref().is_some_and(|worker| worker.model != model) {
+        *pool = None;
+    }
+    let worker = match pool {
+        Some(worker) => worker,
+        None => {
+            report(WhisperState::Loading { share: None });
+            pool.insert(Worker::start(root, model)?)
+        }
+    };
+    worker.asked += 1;
+    let wanted = worker.asked;
+    worker.ask(&EngineAsked::Transcribe {
+        id: wanted,
+        audio: clip.audio.clone(),
+    })?;
+    let started = Instant::now();
+    loop {
+        ensure!(
+            !cancelled.load(Ordering::SeqCst),
+            "Transcription annulée. Capture conservée."
+        );
+        ensure!(
+            started.elapsed() < PATIENCE,
+            "Délai de 10 minutes dépassé. Capture conservée."
+        );
+        match worker.hear()? {
+            Some(EngineSaid::Heard { id, text }) if id == wanted => return Ok(text),
+            Some(EngineSaid::Refused { id, reason }) if id == wanted => bail!("{reason}"),
+            Some(EngineSaid::Missing { .. }) => {
+                bail!("Le modèle Whisper installé ne convient pas à ce moteur. Le réinstaller.")
+            }
+            Some(said) => {
+                if let Some(state) = WhisperState::of(&said) {
+                    report(state);
+                }
+            }
+            None => {}
+        }
+    }
+}
+
+/// Installs the Whisper of `settings`: the engine signs in to the Tracel
+/// Console, which the person confirms on its page, then downloads it.
+///
+/// # Errors
+///
+/// Why it is not installed.
+pub fn install(
+    root: &Path,
+    settings: &Settings,
+    cancelled: &AtomicBool,
+    report: &dyn Fn(WhisperState),
+) -> Result<()> {
+    let mut worker = Worker::start(root, settings.whisper())?;
+    let mut asked = false;
+    loop {
+        ensure!(!cancelled.load(Ordering::SeqCst), "Installation annulée.");
+        match worker.hear()? {
+            Some(EngineSaid::Missing { problem: None, .. }) if !asked => {
+                asked = true;
+                worker.ask(&EngineAsked::Install)?;
+            }
+            Some(EngineSaid::Missing { problem, .. }) => {
+                bail!(
+                    "{}",
+                    problem.unwrap_or_else(|| "Installation impossible.".into())
+                )
+            }
+            // It is held and starts to load: a recording will load it.
+            Some(
+                EngineSaid::Loading { .. } | EngineSaid::Tuning { .. } | EngineSaid::Ready { .. },
+            ) => return Ok(()),
+            Some(said) => {
+                if let Some(state) = WhisperState::of(&said) {
+                    report(state);
+                }
+            }
+            None => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_interface_follows_what_the_engine_says() {
+        let pulling = EngineSaid::Pulling {
+            model: "whisper-tiny-f16".into(),
+            done_bytes: 5,
+            total_bytes: 20,
+        };
+        let state = WhisperState::of(&pulling).unwrap();
+        assert_eq!(state, WhisperState::Pulling { done: 5, total: 20 });
+        assert!(state.installing());
+        let loading = |done, total| {
+            WhisperState::of(&EngineSaid::Loading {
+                model: String::new(),
+                device: String::new(),
+                stage: String::new(),
+                done,
+                total,
+            })
+        };
+        assert_eq!(loading(0, 0), Some(WhisperState::Loading { share: None }));
+        assert_eq!(
+            loading(1, 4),
+            Some(WhisperState::Loading { share: Some(0.25) })
+        );
+        let heard = EngineSaid::Heard {
+            id: 1,
+            text: String::new(),
+        };
+        assert_eq!(WhisperState::of(&heard), None);
+    }
+
+    #[test]
+    fn a_package_counts_once_its_card_is_written() {
+        let root = tempfile::tempdir().unwrap();
+        let mut settings = Settings::new(root.path());
+        // One no store of this computer is expected to hold.
+        settings.preset = "whisper-base-f16".into();
+        let folder = engine_home(root.path()).join("models/whisper-base-f16");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("model.bpk"), b"partial").unwrap();
+        let metabolic = std::env::home_dir()
+            .unwrap()
+            .join(".cache/metabolic/models/whisper-base-f16")
+            .join(PACKAGE_CARD);
+        assert_eq!(installed(root.path(), &settings), metabolic.is_file());
+        std::fs::write(folder.join(PACKAGE_CARD), b"{}").unwrap();
+        assert!(installed(root.path(), &settings));
+        assert_eq!(state_at_rest(root.path(), &settings), WhisperState::Asleep);
+    }
+}

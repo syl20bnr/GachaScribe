@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vocabulaire chinois — NTE</title>
+  <style>
+    :root{
+      --bg:#0b0d12; --panel:#121722; --panel2:#171d2a; --text:#f6f7fb;
+      --muted:#9ea8ba; --line:#263044; --accent:#8bd8ff; --accent2:#c5a7ff;
+      --good:#9fe6c1; --shadow:0 18px 60px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; color:var(--text); background:
+      radial-gradient(circle at 15% 0%, rgba(139,216,255,.10), transparent 34%),
+      radial-gradient(circle at 90% 10%, rgba(197,167,255,.08), transparent 30%),
+      var(--bg);
+      font:15px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .wrap{max-width:1120px;margin:auto;padding:42px 22px 80px}
+    header{display:flex;justify-content:space-between;gap:24px;align-items:flex-end;margin-bottom:28px}
+    .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:11px}
+    h1{font-size:clamp(30px,5vw,54px);line-height:1.05;margin:8px 0 8px}
+    .sub{color:var(--muted);max-width:720px}
+    .count{padding:8px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);white-space:nowrap}
+    .phrase{
+      border:1px solid var(--line); border-radius:22px; overflow:hidden;
+      background:linear-gradient(180deg,rgba(255,255,255,.025),transparent),var(--panel);
+      box-shadow:var(--shadow);
+    }
+    .phrase + .phrase{margin-top:22px}
+    .hero{padding:26px 28px;border-bottom:1px solid var(--line)}
+    .hero-top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+    .zh{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:clamp(32px,5vw,52px);font-weight:700;letter-spacing:.02em}
+    .pinyin{font-size:20px;color:var(--accent);margin-top:6px}
+    .fr{font-size:18px;margin-top:14px}
+    .note{margin-top:12px;color:var(--muted);font-size:13px}
+    button{
+      border:1px solid #34425c; color:var(--text); background:#1b2434; border-radius:12px;
+      padding:10px 13px; cursor:pointer; font-weight:700; transition:.15s ease;
+    }
+    button:hover{transform:translateY(-1px);border-color:var(--accent);background:#202b3e}
+    .audio{display:flex;gap:8px;flex-wrap:wrap}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+    .tok{padding:20px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:160px}
+    .tok:nth-child(4n){border-right:0}
+    .tok-zh{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:29px;font-weight:750}
+    .tok-py{color:var(--accent2);font-weight:700;margin:2px 0 9px}
+    .tok-fr{color:#dce2ec}
+    .tag{display:inline-block;margin-top:10px;font-size:11px;color:var(--good);border:1px solid rgba(159,230,193,.24);background:rgba(159,230,193,.06);padding:3px 7px;border-radius:999px}
+    footer{margin-top:20px;color:var(--muted);font-size:12px}
+    @media(max-width:820px){.grid{grid-template-columns:repeat(2,1fr)}.tok:nth-child(4n){border-right:1px solid var(--line)}.tok:nth-child(2n){border-right:0}}
+    @media(max-width:560px){header{align-items:flex-start;flex-direction:column}.grid{grid-template-columns:1fr}.tok,.tok:nth-child(n){border-right:0}.hero-top{flex-direction:column}.audio{width:100%}.audio button{flex:1}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">Neverness to Everness · 中文</div>
+        <h1>Vocabulaire chinois</h1>
+        <div class="sub">Phrases entendues en jeu, avec pinyin, traduction française et diction audio directement dans le navigateur.</div>
+      </div>
+      <div class="count">20 entrées · 2 avec passages incomplets</div>
+    </header>
+
+    
+
+
+    <article class="phrase">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="zh">现在一起做蛋糕吧，不过下次的蛋糕我们自己吃。</div>
+            <div class="pinyin">Xiànzài yìqǐ zuò dàngāo ba, búguò xià cì de dàngāo wǒmen zìjǐ chī.</div>
+            <div class="fr">Faisons un gâteau ensemble maintenant. Mais la prochaine fois, le gâteau, on le mangera nous-mêmes.</div>
+            <div class="note">
+              Début de l'enregistrement encore incertain. Transcription automatique reçue :
+              <b>「진입的工作人员和一般在场见律师的联合作品…」</b>.
+              Cette partie n'est pas assez fiable pour être convertie en chinois sans inventer des caractères.
+            </div>
+          </div>
+          <div class="audio">
+            <button onclick="speak('现在一起做蛋糕吧，不过下次的蛋糕我们自己吃。', 0.88)">🔊 Écouter</button>
+            <button onclick="speak('现在一起做蛋糕吧，不过下次的蛋糕我们自己吃。', 0.66)">🐢 Lent</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid">
+        <div class="tok">
+          <div class="tok-zh">现在</div><div class="tok-py">xiànzài</div>
+          <div class="tok-fr">maintenant</div><span class="tag">temps</span>
+        </div>
+        <div class="tok">
+          <div class="tok-zh">一起</div><div class="tok-py">yìqǐ</div>
+          <div class="tok-fr">ensemble</div><span class="tag">adverbe</span>
+        </div>
+        <div class="tok">
+          <div class="tok-zh">做蛋糕</div><div class="tok-py">zuò dàngāo</div>
+          <div class="tok-fr">faire · préparer un gâteau</div><span class="tag">groupe verbal</span>
+        </div>
+        <div class="tok">
+          <div class="tok-zh">吧</div><div class="tok-py">ba</div>
+          <div class="tok-fr">particule de suggestion : « allons… / faisons… »</div><span class="tag">particule</span>
+        </div>
+        <div class="tok">
+          <div class="tok-zh">不过</div><div class="tok-py">búguò</div>
+          <div class="tok-fr">mais · cependant · par contre</div><span class="tag">connecteur</span>
+        </div>
+        <div class="tok">
+          <div class="tok-zh">下次</div><div class="tok-py">xià cì</div>
+          <div class="tok-fr">la prochaine fois</div><span class="tag">temps</span>
+        </div>
+        <div class="tok">
+          <div class="tok-zh">蛋糕</div><div class="tok-py">dàngāo</div>
+          <div class="tok-fr">gâteau</div><span class="tag">nom</span>
+        </div>
+        <div class="tok">
+          <div class="tok-zh">我们自己吃</div><div class="tok-py">wǒmen zìjǐ chī</div>
+          <div class="tok-fr">nous le mangeons nous-mêmes</div><span class="tag">expression</span>
+        </div>
+      </section>
+    </article>
+
+    <article class="phrase">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="zh">放轻松，不用太紧张，我就在你身边。</div>
+            <div class="pinyin">Fàng qīngsōng, bú yòng tài jǐnzhāng, wǒ jiù zài nǐ shēnbiān.</div>
+            <div class="fr">Détends-toi, pas besoin d’être si nerveux, je suis juste à tes côtés.</div>
+            <div class="note">不用 : bù devient bú devant le quatrième ton de yòng. 就 souligne ici la proximité rassurante.</div>
+          </div>
+          <div class="audio">
+            <button onclick="speak('放轻松，不用太紧张，我就在你身边。', 0.88)">🔊 Écouter</button>
+            <button onclick="speak('放轻松，不用太紧张，我就在你身边。', 0.66)">🐢 Lent</button>
+          </div>
+        </div>
+      </section>
+      <section class="grid">
+        <div class="tok"><div class="tok-zh">放轻松</div><div class="tok-py">fàng qīngsōng</div><div class="tok-fr">se détendre · se relaxer</div><span class="tag">expression</span></div>
+        <div class="tok"><div class="tok-zh">不用</div><div class="tok-py">bú yòng</div><div class="tok-fr">pas besoin de</div><span class="tag">expression</span></div>
+        <div class="tok"><div class="tok-zh">太</div><div class="tok-py">tài</div><div class="tok-fr">trop</div><span class="tag">adverbe</span></div>
+        <div class="tok"><div class="tok-zh">紧张</div><div class="tok-py">jǐnzhāng</div><div class="tok-fr">nerveux · tendu</div><span class="tag">adjectif</span></div>
+        <div class="tok"><div class="tok-zh">我</div><div class="tok-py">wǒ</div><div class="tok-fr">je · moi</div><span class="tag">pronom</span></div>
+        <div class="tok"><div class="tok-zh">就</div><div class="tok-py">jiù</div><div class="tok-fr">juste · précisément (renforce la proximité ici)</div><span class="tag">adverbe</span></div>
+        <div class="tok"><div class="tok-zh">在</div><div class="tok-py">zài</div><div class="tok-fr">être à · se trouver à</div><span class="tag">localisation</span></div>
+        <div class="tok"><div class="tok-zh">你身边</div><div class="tok-py">nǐ shēnbiān</div><div class="tok-fr">à tes côtés · près de toi</div><span class="tag">expression</span></div>
+      </section>
+    </article>
+
+    <article class="phrase">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="zh"><span style="color:var(--muted);font-size:.6em">[陪你 : début incertain]</span>，我最可爱的小女儿，快到妈妈这里来，不用藏了，讨厌的人已经走了。</div>
+            <div class="pinyin">Péi nǐ [incertain], wǒ zuì kě’ài de xiǎo nǚ’ér, kuài dào māma zhèlǐ lái, bú yòng cáng le, tǎoyàn de rén yǐjīng zǒu le.</div>
+            <div class="fr">[Début incertain] Ma petite fille adorée, viens vite auprès de maman. Tu n’as plus besoin de te cacher, la personne désagréable est déjà partie.</div>
+            <div class="note">Le début reçu « 陪你 » reste incertain et pourrait être un nom propre. Il n’est pas traduit ni inclus dans la lecture audio. La transcription rejouée donne bien 快到妈妈这里来. 小女儿 peut aussi désigner la fille cadette selon le contexte.</div>
+          </div>
+          <div class="audio">
+            <button onclick="speak('我最可爱的小女儿，快到妈妈这里来，不用藏了，讨厌的人已经走了。', 0.88)">🔊 Écouter</button>
+            <button onclick="speak('我最可爱的小女儿，快到妈妈这里来，不用藏了，讨厌的人已经走了。', 0.66)">🐢 Lent</button>
+          </div>
+        </div>
+      </section>
+      <section class="grid">
+        <div class="tok"><div class="tok-zh">最可爱</div><div class="tok-py">zuì kě’ài</div><div class="tok-fr">la plus adorable</div><span class="tag">expression</span></div>
+        <div class="tok"><div class="tok-zh">小女儿</div><div class="tok-py">xiǎo nǚ’ér</div><div class="tok-fr">petite fille · fille cadette selon le contexte</div><span class="tag">nom</span></div>
+        <div class="tok"><div class="tok-zh">快到……这里来</div><div class="tok-py">kuài dào… zhèlǐ lái</div><div class="tok-fr">viens vite ici, auprès de…</div><span class="tag">construction</span></div>
+        <div class="tok"><div class="tok-zh">妈妈</div><div class="tok-py">māma</div><div class="tok-fr">maman</div><span class="tag">nom</span></div>
+        <div class="tok"><div class="tok-zh">不用藏了</div><div class="tok-py">bú yòng cáng le</div><div class="tok-fr">plus besoin de se cacher</div><span class="tag">expression</span></div>
+        <div class="tok"><div class="tok-zh">讨厌的人</div><div class="tok-py">tǎoyàn de rén</div><div class="tok-fr">la personne désagréable</div><span class="tag">groupe nominal</span></div>
+        <div class="tok"><div class="tok-zh">已经</div><div class="tok-py">yǐjīng</div><div class="tok-fr">déjà</div><span class="tag">adverbe</span></div>
+        <div class="tok"><div class="tok-zh">走了</div><div class="tok-py">zǒu le</div><div class="tok-fr">est parti(e)</div><span class="tag">groupe verbal</span></div>
+      </section>
+    </article>
+
+    <article class="phrase">
+      <section class="hero"><div class="hero-top"><div>
+        <div class="zh">你是不是生气了？</div>
+        <div class="pinyin">Nǐ shì bu shì shēngqì le?</div>
+        <div class="fr">Tu es fâché(e) ? · Est-ce que tu es en colère ?</div>
+        <div class="note">是不是 sert à poser une question. 不 est souvent prononcé au ton neutre dans cette construction. 了 suggère ici que la personne s’est fâchée.</div>
+      </div><div class="audio">
+        <button onclick="speak('你是不是生气了？', 0.88)">🔊 Écouter</button>
+        <button onclick="speak('你是不是生气了？', 0.66)">🐢 Lent</button>
+      </div></div></section>
+      <section class="grid">
+<div class="tok"><div class="tok-zh">你</div><div class="tok-py">nǐ</div><div class="tok-fr">tu · toi</div><span class="tag">pronom</span></div>
+<div class="tok"><div class="tok-zh">是不是</div><div class="tok-py">shì bu shì</div><div class="tok-fr">est-ce que… ? Forme interrogative affirmative-négative.</div><span class="tag">question</span></div>
+<div class="tok"><div class="tok-zh">生气</div><div class="tok-py">shēngqì</div><div class="tok-fr">être en colère · se fâcher</div><span class="tag">verbe</span></div>
+<div class="tok"><div class="tok-zh">了</div><div class="tok-py">le</div><div class="tok-fr">signale ici un changement de situation</div><span class="tag">particule</span></div>
+</section></article>
+
+    <article class="phrase">
+      <section class="hero"><div class="hero-top"><div>
+        <div class="zh">生气，怎么会？</div>
+        <div class="pinyin">Shēngqì, zěnme huì?</div>
+        <div class="fr">En colère ? Mais non !</div>
+        <div class="note">Réponse à « 你是不是生气了？ ». Littéralement : « En colère ? Comment serait-ce possible ? » 怎么会 exprime ici une dénégation surprise.</div>
+      </div><div class="audio">
+        <button onclick="speak('生气，怎么会？', 0.88)">🔊 Écouter</button>
+        <button onclick="speak('生气，怎么会？', 0.66)">🐢 Lent</button>
+      </div></div></section>
+      <section class="grid">
+        <div class="tok"><div class="tok-zh">生气</div><div class="tok-py">shēngqì</div><div class="tok-fr">être en colère · se fâcher</div><span class="tag">verbe</span></div>
+        <div class="tok"><div class="tok-zh">怎么会</div><div class="tok-py">zěnme huì</div><div class="tok-fr">comment serait-ce possible ? · mais non !</div><span class="tag">expression</span></div>
+      </section>
+    </article>
+
+    <article class="phrase">
+      <section class="hero"><div class="hero-top"><div>
+        <div class="zh">你肯定被他们吓到了，我的小花瓣。我保证，以后绝不会再发生这样的事。</div>
+        <div class="pinyin">Nǐ kěndìng bèi tāmen xià dào le, wǒ de xiǎo huābàn. Wǒ bǎozhèng, yǐhòu jué bú huì zài fāshēng zhèyàng de shì.</div>
+        <div class="fr">Ils t’ont sûrement fait peur, mon petit pétale. Je te promets que cela ne se reproduira plus jamais.</div>
+        <div class="note">被 introduit ici ceux qui ont provoqué la peur. 小花瓣 est un surnom affectueux, littéralement « petit pétale ». 不 se prononce bú devant huì.</div>
+      </div><div class="audio">
+        <button onclick="speak('你肯定被他们吓到了，我的小花瓣。我保证，以后绝不会再发生这样的事。', 0.88)">🔊 Écouter</button>
+        <button onclick="speak('你肯定被他们吓到了，我的小花瓣。我保证，以后绝不会再发生这样的事。', 0.66)">🐢 Lent</button>
+      </div></div></section><section class="grid">
+<div class="tok"><div class="tok-zh">肯定</div><div class="tok-py">kěndìng</div><div class="tok-fr">certainement · sûrement</div><span class="tag">adverbe</span></div>
+<div class="tok"><div class="tok-zh">被他们吓到了</div><div class="tok-py">bèi tāmen xià dào le</div><div class="tok-fr">avoir été effrayé(e) par eux</div><span class="tag">construction passive</span></div>
+<div class="tok"><div class="tok-zh">小花瓣</div><div class="tok-py">xiǎo huābàn</div><div class="tok-fr">petit pétale (surnom affectueux ici)</div><span class="tag">nom</span></div>
+<div class="tok"><div class="tok-zh">保证</div><div class="tok-py">bǎozhèng</div><div class="tok-fr">promettre · garantir</div><span class="tag">verbe</span></div>
+<div class="tok"><div class="tok-zh">以后</div><div class="tok-py">yǐhòu</div><div class="tok-fr">à l’avenir · désormais</div><span class="tag">temps</span></div>
+<div class="tok"><div class="tok-zh">绝不会再</div><div class="tok-py">jué bú huì zài</div><div class="tok-fr">ne… plus jamais (promesse catégorique)</div><span class="tag">expression</span></div>
+<div class="tok"><div class="tok-zh">发生</div><div class="tok-py">fāshēng</div><div class="tok-fr">se produire · arriver</div><span class="tag">verbe</span></div>
+<div class="tok"><div class="tok-zh">这样的事</div><div class="tok-py">zhèyàng de shì</div><div class="tok-fr">une chose pareille · ce genre de chose</div><span class="tag">groupe nominal</span></div>
+</section></article>
+
+    <article class="phrase">
+      <section class="hero"><div class="hero-top"><div>
+        <div class="zh">这可悲的一切，就快结束了。</div>
+        <div class="pinyin">Zhè kěbēi de yíqiè, jiù kuài jiéshù le.</div>
+        <div class="fr">Tout cela, si triste, va bientôt prendre fin.</div>
+        <div class="note">可悲 qualifie ici l’ensemble de la situation. 就快……了 annonce une fin imminente. 一 se prononce yí devant le quatrième ton de 切 (qiè).</div>
+      </div><div class="audio">
+        <button onclick="speak('这可悲的一切，就快结束了。', 0.88)">🔊 Écouter</button>
+        <button onclick="speak('这可悲的一切，就快结束了。', 0.66)">🐢 Lent</button>
+      </div></div></section><section class="grid">
+<div class="tok"><div class="tok-zh">可悲</div><div class="tok-py">kěbēi</div><div class="tok-fr">triste · déplorable</div><span class="tag">adjectif</span></div>
+<div class="tok"><div class="tok-zh">这一切</div><div class="tok-py">zhè yíqiè</div><div class="tok-fr">tout cela</div><span class="tag">expression</span></div>
+<div class="tok"><div class="tok-zh">就快……了</div><div class="tok-py">jiù kuài… le</div><div class="tok-fr">être sur le point de… · bientôt…</div><span class="tag">construction</span></div>
+<div class="tok"><div class="tok-zh">结束</div><div class="tok-py">jiéshù</div><div class="tok-fr">se terminer · prendre fin</div><span class="tag">verbe</span></div>
+</section></article>
+
+    <article class="phrase">
+      <section class="hero"><div class="hero-top"><div>
+        <div class="zh">但即使那个愿望早已实现，这沙龙也还在一场又一场地举办下去。</div>
+        <div class="pinyin">Dàn jíshǐ nàge yuànwàng zǎo yǐ shíxiàn, zhè shālóng yě hái zài yì chǎng yòu yì chǎng de jǔbàn xiàqu.</div>
+        <div class="fr">Mais même si ce souhait s’est réalisé depuis longtemps, ce salon continue d’être organisé, édition après édition.</div>
+        <div class="note">沙龙 (« salon ») confirmé par l’utilisateur, en correction de 沙漏 (« sablier ») dans la transcription initiale. 场 compte les événements ou séances ; 一 se prononce yì devant chǎng. 下去 exprime la continuation.</div>
+      </div><div class="audio">
+        <button onclick="speak('但即使那个愿望早已实现，这沙龙也还在一场又一场地举办下去。', 0.88)">🔊 Écouter</button>
+        <button onclick="speak('但即使那个愿望早已实现，这沙龙也还在一场又一场地举办下去。', 0.66)">🐢 Lent</button>
+      </div></div></section><section class="grid">
+<div class="tok"><div class="tok-zh">但即使……也……</div><div class="tok-py">dàn jíshǐ… yě…</div><div class="tok-fr">mais même si… (le résultat reste vrai)</div><span class="tag">construction</span></div>
+<div class="tok"><div class="tok-zh">愿望</div><div class="tok-py">yuànwàng</div><div class="tok-fr">souhait · vœu</div><span class="tag">nom</span></div>
+<div class="tok"><div class="tok-zh">早已</div><div class="tok-py">zǎo yǐ</div><div class="tok-fr">depuis longtemps déjà</div><span class="tag">adverbe</span></div>
+<div class="tok"><div class="tok-zh">实现</div><div class="tok-py">shíxiàn</div><div class="tok-fr">se réaliser · réaliser</div><span class="tag">verbe</span></div>
+<div class="tok"><div class="tok-zh">沙龙</div><div class="tok-py">shālóng</div><div class="tok-fr">salon · rencontre culturelle</div><span class="tag">nom</span></div>
+<div class="tok"><div class="tok-zh">一场又一场</div><div class="tok-py">yì chǎng yòu yì chǎng</div><div class="tok-fr">une séance après l’autre · édition après édition</div><span class="tag">expression</span></div>
+<div class="tok"><div class="tok-zh">举办</div><div class="tok-py">jǔbàn</div><div class="tok-fr">organiser un événement</div><span class="tag">verbe</span></div>
+<div class="tok"><div class="tok-zh">下去</div><div class="tok-py">xiàqu</div><div class="tok-fr">continuer (après un verbe)</div><span class="tag">complément</span></div>
+</section></article>
+
+<article class="phrase"><section class="hero"><div class="hero-top"><div><div class="zh">也许，[还难的：transcription incertaine] 不仅是他们，也有我自己吧。</div><div class="pinyin">Yěxǔ, [passage incertain] bùjǐn shì tāmen, yě yǒu wǒ zìjǐ ba.</div><div class="fr">Peut-être que ce ne sont pas seulement eux [passage incertain], mais moi aussi.</div><div class="note">Le passage reçu « 还难的 » n’est pas établi. Le début 也许 (« peut-être ») est confirmé. Traduction partielle uniquement ; lecture audio désactivée pour ne pas enseigner une phrase incomplète.</div></div></div></section><section class="grid"><div class="tok"><div class="tok-zh">也许</div><div class="tok-py">yěxǔ</div><div class="tok-fr">peut-être</div></div><div class="tok"><div class="tok-zh">不仅</div><div class="tok-py">bùjǐn</div><div class="tok-fr">non seulement · pas seulement</div></div><div class="tok"><div class="tok-zh">他们</div><div class="tok-py">tāmen</div><div class="tok-fr">ils · eux</div></div><div class="tok"><div class="tok-zh">我自己</div><div class="tok-py">wǒ zìjǐ</div><div class="tok-fr">moi-même</div></div><div class="tok"><div class="tok-zh">也有</div><div class="tok-py">yě yǒu</div><div class="tok-fr">il y a aussi</div></div><div class="tok"><div class="tok-zh">吧</div><div class="tok-py">ba</div><div class="tok-fr">particule qui adoucit ici une supposition</div></div></section></article>
+<article class="phrase"><section class="hero"><div class="hero-top"><div><div class="zh">不明白也没关系，妈妈向你保证，我的小花瓣永远都不需要明白它。这些烦恼，以后绝不会再困扰你了。</div><div class="pinyin">Bù míngbai yě méi guānxi, māma xiàng nǐ bǎozhèng, wǒ de xiǎo huābàn yǒngyuǎn dōu bù xūyào míngbai tā. Zhèxiē fánnǎo, yǐhòu jué bú huì zài kùnrǎo nǐ le.</div><div class="fr">Ce n’est pas grave si tu ne comprends pas. Maman te le promet : mon petit pétale n’aura jamais besoin de comprendre cela. Ces soucis ne te tourmenteront plus jamais.</div><div class="note">明白 signifie comprendre ; 没关系 rassure : ce n’est pas grave. 向你保证 : te promettre. 不 se prononce bú devant huì dans 不会.</div></div><div class="audio"><button onclick="speak('不明白也没关系，妈妈向你保证，我的小花瓣永远都不需要明白它。这些烦恼，以后绝不会再困扰你了。', 0.88)">🔊 Écouter</button><button onclick="speak('不明白也没关系，妈妈向你保证，我的小花瓣永远都不需要明白它。这些烦恼，以后绝不会再困扰你了。', 0.66)">🐢 Lent</button></div></div></section><section class="grid"><div class="tok"><div class="tok-zh">明白</div><div class="tok-py">míngbai</div><div class="tok-fr">comprendre</div></div><div class="tok"><div class="tok-zh">没关系</div><div class="tok-py">méi guānxi</div><div class="tok-fr">ce n’est pas grave · pas de problème</div></div><div class="tok"><div class="tok-zh">向你保证</div><div class="tok-py">xiàng nǐ bǎozhèng</div><div class="tok-fr">te promettre · te garantir</div></div><div class="tok"><div class="tok-zh">永远</div><div class="tok-py">yǒngyuǎn</div><div class="tok-fr">toujours · à jamais</div></div><div class="tok"><div class="tok-zh">不需要</div><div class="tok-py">bù xūyào</div><div class="tok-fr">ne pas avoir besoin de</div></div><div class="tok"><div class="tok-zh">这些烦恼</div><div class="tok-py">zhèxiē fánnǎo</div><div class="tok-fr">ces soucis</div></div><div class="tok"><div class="tok-zh">以后</div><div class="tok-py">yǐhòu</div><div class="tok-fr">à l’avenir · désormais</div></div><div class="tok"><div class="tok-zh">困扰你</div><div class="tok-py">kùnrǎo nǐ</div><div class="tok-fr">te tourmenter · te préoccuper</div></div></section></article>
+<article class="phrase"><section class="hero"><div class="hero-top"><div>
+<div class="zh">我必须纠正这个错误，而奇迹，就是你呀，小花瓣。</div>
+<div class="pinyin">Wǒ bìxū jiūzhèng zhège cuòwù, ér qíjì, jiù shì nǐ ya, xiǎo huābàn.</div>
+<div class="fr">Je dois corriger cette erreur. Et le miracle, c’est toi, petit pétale.</div>
+<div class="note">必须 exprime une nécessité. 就 souligne l’identification : c’est toi, précisément. 呀 ajoute ici une nuance expressive et affectueuse.</div>
+</div><div class="audio"><button onclick="speak('我必须纠正这个错误，而奇迹，就是你呀，小花瓣。', 0.88)">🔊 Écouter</button><button onclick="speak('我必须纠正这个错误，而奇迹，就是你呀，小花瓣。', 0.66)">🐢 Lent</button></div></div></section><section class="grid">
+<div class="tok"><div class="tok-zh">必须</div><div class="tok-py">bìxū</div><div class="tok-fr">devoir · il faut absolument</div></div>
+<div class="tok"><div class="tok-zh">纠正</div><div class="tok-py">jiūzhèng</div><div class="tok-fr">corriger · rectifier</div></div>
+<div class="tok"><div class="tok-zh">这个错误</div><div class="tok-py">zhège cuòwù</div><div class="tok-fr">cette erreur</div></div>
+<div class="tok"><div class="tok-zh">而</div><div class="tok-py">ér</div><div class="tok-fr">et · mais (relie deux idées)</div></div>
+<div class="tok"><div class="tok-zh">奇迹</div><div class="tok-py">qíjì</div><div class="tok-fr">miracle</div></div>
+<div class="tok"><div class="tok-zh">就是你</div><div class="tok-py">jiù shì nǐ</div><div class="tok-fr">c’est précisément toi</div></div>
+<div class="tok"><div class="tok-zh">呀</div><div class="tok-py">ya</div><div class="tok-fr">particule expressive qui adoucit ou souligne</div></div>
+<div class="tok"><div class="tok-zh">小花瓣</div><div class="tok-py">xiǎo huābàn</div><div class="tok-fr">petit pétale (surnom affectueux)</div></div>
+</section></article>
+<article class="phrase"><section class="hero"><div class="hero-top"><div>
+<div class="zh">家人才是最重要的。</div><div class="pinyin">Jiārén cái shì zuì zhòngyào de.</div>
+<div class="fr">C’est la famille qui compte le plus.</div>
+<div class="note">才 souligne ce qui compte vraiment, souvent par contraste avec autre chose. 最 marque le superlatif : le plus.</div>
+</div><div class="audio"><button onclick="speak('家人才是最重要的。', 0.88)">🔊 Écouter</button><button onclick="speak('家人才是最重要的。', 0.66)">🐢 Lent</button></div></div></section><section class="grid">
+<div class="tok"><div class="tok-zh">家人</div><div class="tok-py">jiārén</div><div class="tok-fr">la famille · les membres de la famille</div></div>
+<div class="tok"><div class="tok-zh">才是</div><div class="tok-py">cái shì</div><div class="tok-fr">c’est bien… qui… (insistance)</div></div>
+<div class="tok"><div class="tok-zh">最重要</div><div class="tok-py">zuì zhòngyào</div><div class="tok-fr">le plus important</div></div>
+<div class="tok"><div class="tok-zh">的</div><div class="tok-py">de</div><div class="tok-fr">particule finale : renforce ici l’affirmation</div></div>
+</section></article>
+<article class="phrase"><section class="hero"><div class="hero-top"><div>
+<div class="zh">我们仅剩的时间，每分每秒，都要一起珍惜地度过。</div><div class="pinyin">Wǒmen jǐn shèng de shíjiān, měi fēn měi miǎo, dōu yào yìqǐ zhēnxī de dùguò.</div>
+<div class="fr">Chaque minute, chaque seconde du temps qu’il nous reste, nous devons la passer ensemble et la chérir.</div>
+<div class="note">Transcription reçue conservée : 珍惜地度过 est une formulation peu habituelle, mais compréhensible. 地 relie ici la manière à l’action de passer le temps. 一起 se prononce yìqǐ.</div>
+</div><div class="audio"><button onclick="speak('我们仅剩的时间，每分每秒，都要一起珍惜地度过。', 0.88)">🔊 Écouter</button><button onclick="speak('我们仅剩的时间，每分每秒，都要一起珍惜地度过。', 0.66)">🐢 Lent</button></div></div></section><section class="grid">
+<div class="tok"><div class="tok-zh">我们</div><div class="tok-py">wǒmen</div><div class="tok-fr">nous</div></div>
+<div class="tok"><div class="tok-zh">仅剩</div><div class="tok-py">jǐn shèng</div><div class="tok-fr">ne rester que · ce qui reste seulement</div></div>
+<div class="tok"><div class="tok-zh">时间</div><div class="tok-py">shíjiān</div><div class="tok-fr">temps</div></div>
+<div class="tok"><div class="tok-zh">每分每秒</div><div class="tok-py">měi fēn měi miǎo</div><div class="tok-fr">chaque minute, chaque seconde</div></div>
+<div class="tok"><div class="tok-zh">都要</div><div class="tok-py">dōu yào</div><div class="tok-fr">devoir, pour chaque élément évoqué</div></div>
+<div class="tok"><div class="tok-zh">一起</div><div class="tok-py">yìqǐ</div><div class="tok-fr">ensemble</div></div>
+<div class="tok"><div class="tok-zh">珍惜</div><div class="tok-py">zhēnxī</div><div class="tok-fr">chérir · apprécier à sa juste valeur</div></div>
+<div class="tok"><div class="tok-zh">度过</div><div class="tok-py">dùguò</div><div class="tok-fr">passer une période de temps · traverser</div></div>
+</section></article>
+<article class="phrase"><section class="hero"><div class="hero-top"><div>
+<div class="zh">以后只要和你，一家人和睦地在一起。家人间幸福的一瞬间，比孤寂的永生更重要。</div><div class="pinyin">Yǐhòu zhǐyào hé nǐ, yì jiā rén hémù de zài yìqǐ. Jiārén jiān xìngfú de yí shùnjiān, bǐ gūjì de yǒngshēng gèng zhòngyào.</div>
+<div class="fr">Désormais, je veux simplement être avec toi, en famille et en harmonie. Un instant de bonheur en famille compte davantage qu’une éternité solitaire.</div>
+<div class="note">La première proposition est elliptique : « je veux simplement » est une reformulation contextuelle en français. 比 introduit la comparaison ; 更 signifie « davantage ». 永生 désigne la vie éternelle.</div>
+</div><div class="audio"><button onclick="speak('以后只要和你，一家人和睦地在一起。家人间幸福的一瞬间，比孤寂的永生更重要。', 0.88)">🔊 Écouter</button><button onclick="speak('以后只要和你，一家人和睦地在一起。家人间幸福的一瞬间，比孤寂的永生更重要。', 0.66)">🐢 Lent</button></div></div></section><section class="grid">
+<div class="tok"><div class="tok-zh">以后</div><div class="tok-py">yǐhòu</div><div class="tok-fr">désormais · à l’avenir</div></div>
+<div class="tok"><div class="tok-zh">只要</div><div class="tok-py">zhǐyào</div><div class="tok-fr">il suffit de · pourvu que</div></div>
+<div class="tok"><div class="tok-zh">一家人</div><div class="tok-py">yì jiā rén</div><div class="tok-fr">toute la famille · une famille réunie</div></div>
+<div class="tok"><div class="tok-zh">和睦</div><div class="tok-py">hémù</div><div class="tok-fr">en harmonie · en bonne entente</div></div>
+<div class="tok"><div class="tok-zh">幸福的一瞬间</div><div class="tok-py">xìngfú de yí shùnjiān</div><div class="tok-fr">un instant de bonheur</div></div>
+<div class="tok"><div class="tok-zh">孤寂</div><div class="tok-py">gūjì</div><div class="tok-fr">solitaire · solitude profonde</div></div>
+<div class="tok"><div class="tok-zh">永生</div><div class="tok-py">yǒngshēng</div><div class="tok-fr">vie éternelle · immortalité</div></div>
+<div class="tok"><div class="tok-zh">比……更重要</div><div class="tok-py">bǐ… gèng zhòngyào</div><div class="tok-fr">plus important que…</div></div>
+</section></article>
+<article class="phrase"><section class="hero"><div class="hero-top"><div>
+<div class="zh">毕竟，有总比没有好。拥有的更多，总比拥有的少要好吧？</div><div class="pinyin">Bìjìng, yǒu zǒng bǐ méiyǒu hǎo. Yōngyǒu de gèng duō, zǒng bǐ yōngyǒu de shǎo yào hǎo ba?</div>
+<div class="fr">Après tout, avoir quelque chose vaut mieux que ne rien avoir. Et en avoir davantage vaut mieux qu’en avoir moins, non ?</div>
+<div class="note">毕竟 introduit une justification. 总比……好 exprime une préférence comparative. Le 的 reçu dans la transcription est conservé ; à l’oral, 的 et 得 peuvent tous deux se prononcer de.</div>
+</div><div class="audio"><button onclick="speak('毕竟，有总比没有好。拥有的更多，总比拥有的少要好吧？', 0.88)">🔊 Écouter</button><button onclick="speak('毕竟，有总比没有好。拥有的更多，总比拥有的少要好吧？', 0.66)">🐢 Lent</button></div></div></section><section class="grid">
+<div class="tok"><div class="tok-zh">毕竟</div><div class="tok-py">bìjìng</div><div class="tok-fr">après tout · en fin de compte</div></div>
+<div class="tok"><div class="tok-zh">有</div><div class="tok-py">yǒu</div><div class="tok-fr">avoir · il y a</div></div>
+<div class="tok"><div class="tok-zh">总比……好</div><div class="tok-py">zǒng bǐ… hǎo</div><div class="tok-fr">toujours mieux que…</div></div>
+<div class="tok"><div class="tok-zh">没有</div><div class="tok-py">méiyǒu</div><div class="tok-fr">ne pas avoir · il n’y a pas</div></div>
+<div class="tok"><div class="tok-zh">拥有</div><div class="tok-py">yōngyǒu</div><div class="tok-fr">posséder · avoir</div></div>
+<div class="tok"><div class="tok-zh">更多</div><div class="tok-py">gèng duō</div><div class="tok-fr">davantage · plus</div></div>
+<div class="tok"><div class="tok-zh">少</div><div class="tok-py">shǎo</div><div class="tok-fr">peu · moins</div></div>
+<div class="tok"><div class="tok-zh">吧</div><div class="tok-py">ba</div><div class="tok-fr">sollicite ici l’accord : « non ? »</div></div>
+</section></article>
+<article class="phrase"><section class="hero"><div class="hero-top"><div><div style="margin-bottom:22px"><div class="zh">比如说，拥有无限的时间，就可以做无限多的事情。</div><div class="pinyin">Bǐrú shuō, yōngyǒu wúxiàn de shíjiān, jiù kěyǐ zuò wúxiàn duō de shìqing.</div><div class="fr">Par exemple, avec un temps infini, on pourrait faire une infinité de choses.</div></div><div style="margin-bottom:22px"><div class="zh">如果我也有无尽的寿命的话，我会……我不知道。</div><div class="pinyin">Rúguǒ wǒ yě yǒu wújìn de shòumìng de huà, wǒ huì… Wǒ bù zhīdào.</div><div class="fr">Si moi aussi j’avais une vie sans fin, je… Je ne sais pas.</div></div><div style="margin-bottom:22px"><div class="zh">我不知道我想要什么，也不知道能做什么。</div><div class="pinyin">Wǒ bù zhīdào wǒ xiǎng yào shénme, yě bù zhīdào néng zuò shénme.</div><div class="fr">Je ne sais pas ce que je veux, ni ce que je pourrais faire.</div></div><div style="margin-bottom:22px"><div class="zh">甚至我都不记得，曾经都做过什么。</div><div class="pinyin">Shènzhì wǒ dōu bú jìde, céngjīng dōu zuò guo shénme.</div><div class="fr">Je ne me souviens même pas de tout ce que j’ai fait autrefois.</div></div><div class="note">L’hésitation 我会…… est conservée sans la compléter. 过 marque une expérience passée. 不 se prononce bú devant jì (quatrième ton) dans 不记得.</div>
+</div><div class="audio"><button onclick="speak('比如说，拥有无限的时间，就可以做无限多的事情。如果我也有无尽的寿命的话，我会……我不知道。我不知道我想要什么，也不知道能做什么。甚至我都不记得，曾经都做过什么。', 0.88)">🔊 Écouter</button><button onclick="speak('比如说，拥有无限的时间，就可以做无限多的事情。如果我也有无尽的寿命的话，我会……我不知道。我不知道我想要什么，也不知道能做什么。甚至我都不记得，曾经都做过什么。', 0.66)">🐢 Lent</button></div></div></section><section class="grid">
+<div class="tok"><div class="tok-zh">比如说</div><div class="tok-py">bǐrú shuō</div><div class="tok-fr">par exemple</div></div>
+<div class="tok"><div class="tok-zh">无限</div><div class="tok-py">wúxiàn</div><div class="tok-fr">infini · illimité</div></div>
+<div class="tok"><div class="tok-zh">事情</div><div class="tok-py">shìqing</div><div class="tok-fr">chose · affaire · activité</div></div>
+<div class="tok"><div class="tok-zh">如果……的话</div><div class="tok-py">rúguǒ… de huà</div><div class="tok-fr">si… (hypothèse)</div></div>
+<div class="tok"><div class="tok-zh">无尽的寿命</div><div class="tok-py">wújìn de shòumìng</div><div class="tok-fr">une durée de vie sans fin</div></div>
+<div class="tok"><div class="tok-zh">想要</div><div class="tok-py">xiǎng yào</div><div class="tok-fr">vouloir · désirer</div></div>
+<div class="tok"><div class="tok-zh">甚至</div><div class="tok-py">shènzhì</div><div class="tok-fr">même · jusqu’à</div></div>
+<div class="tok"><div class="tok-zh">记得</div><div class="tok-py">jìde</div><div class="tok-fr">se souvenir</div></div>
+<div class="tok"><div class="tok-zh">曾经</div><div class="tok-py">céngjīng</div><div class="tok-fr">autrefois · par le passé</div></div>
+<div class="tok"><div class="tok-zh">做过</div><div class="tok-py">zuò guo</div><div class="tok-fr">avoir déjà fait (expérience passée)</div></div>
+<div class="tok"><div class="tok-zh">不知道</div><div class="tok-py">bù zhīdào</div><div class="tok-fr">ne pas savoir</div></div>
+<div class="tok"><div class="tok-zh">能做什么</div><div class="tok-py">néng zuò shénme</div><div class="tok-fr">ce que l’on peut faire</div></div>
+</section></article>
+<article class="phrase"><section class="hero"><div style="margin-bottom:24px"><div class="zh">这就是……我现在的生活。一直以来，我是为何而活着呢？</div><div class="pinyin">Zhè jiù shì… wǒ xiànzài de shēnghuó. Yìzhí yǐlái, wǒ shì wèihé ér huózhe ne?</div><div class="fr">Voilà… ma vie actuelle. Depuis tout ce temps, pour quelle raison est-ce que je vis ?</div><div class="audio" style="margin-top:10px"><button onclick="speak('这就是……我现在的生活。一直以来，我是为何而活着呢？', 0.88)">🔊 Écouter</button><button onclick="speak('这就是……我现在的生活。一直以来，我是为何而活着呢？', 0.66)">🐢 Lent</button></div></div><div style="margin-bottom:24px"><div class="zh">[可是可做：passage incertain]</div><div class="pinyin">[Passage incertain : pinyin non établi]</div><div class="fr">[Passage mal reconnu, non traduit.]</div></div><div style="margin-bottom:24px"><div class="zh">没有意义的日子看不到尽头，所以它才是诅咒。</div><div class="pinyin">Méiyǒu yìyì de rìzi kàn bu dào jìntóu, suǒyǐ tā cái shì zǔzhòu.</div><div class="fr">Ces journées dépourvues de sens semblent sans fin. Voilà pourquoi c’est une malédiction.</div><div class="audio" style="margin-top:10px"><button onclick="speak('没有意义的日子看不到尽头，所以它才是诅咒。', 0.88)">🔊 Écouter</button><button onclick="speak('没有意义的日子看不到尽头，所以它才是诅咒。', 0.66)">🐢 Lent</button></div></div><div style="margin-bottom:24px"><div class="zh">你曾做出过选择，就和你今天的答复一样。也正因如此，你才能孤身再度回到这里。</div><div class="pinyin">Nǐ céng zuò chū guo xuǎnzé, jiù hé nǐ jīntiān de dáfù yíyàng. Yě zhèng yīn rúcǐ, nǐ cái néng gūshēn zàidù huí dào zhèlǐ.</div><div class="fr">Tu as déjà fait un choix, semblable à ta réponse d’aujourd’hui. C’est précisément pour cela que tu as pu revenir ici, seul(e), une nouvelle fois.</div><div class="audio" style="margin-top:10px"><button onclick="speak('你曾做出过选择，就和你今天的答复一样。也正因如此，你才能孤身再度回到这里。', 0.88)">🔊 Écouter</button><button onclick="speak('你曾做出过选择，就和你今天的答复一样。也正因如此，你才能孤身再度回到这里。', 0.66)">🐢 Lent</button></div></div><div style="margin-bottom:24px"><div class="zh">但包括我们在内的一切，你都不会记得……</div><div class="pinyin">Dàn bāokuò wǒmen zài nèi de yíqiè, nǐ dōu bú huì jìde…</div><div class="fr">Mais tu ne te souviendras de rien, pas même de nous…</div><div class="audio" style="margin-top:10px"><button onclick="speak('但包括我们在内的一切，你都不会记得……', 0.88)">🔊 Écouter</button><button onclick="speak('但包括我们在内的一切，你都不会记得……', 0.66)">🐢 Lent</button></div></div><div style="margin-bottom:24px"><div class="zh">啊？什么意思？我……永生……不会吧。</div><div class="pinyin">Á? Shénme yìsi? Wǒ… yǒngshēng… bú huì ba.</div><div class="fr">Hein ? Qu’est-ce que ça veut dire ? Moi… la vie éternelle… Ce n’est pas possible…</div><div class="audio" style="margin-top:10px"><button onclick="speak('啊？什么意思？我……永生……不会吧。', 0.88)">🔊 Écouter</button><button onclick="speak('啊？什么意思？我……永生……不会吧。', 0.66)">🐢 Lent</button></div></div><div class="note">Un fragment reçu comme « 可是可做 » reste incertain : il n’est ni traduit ni lu. Les boutons lisent séparément les passages fiables. Pauses conservées, sans attribution des répliques à des personnages. 啊 est rendu ici comme une interjection de surprise.</div></section><section class="grid"><div class="tok"><div class="tok-zh">一直以来</div><div class="tok-py">yìzhí yǐlái</div><div class="tok-fr">depuis tout ce temps</div></div><div class="tok"><div class="tok-zh">为何</div><div class="tok-py">wèihé</div><div class="tok-fr">pourquoi · pour quelle raison</div></div><div class="tok"><div class="tok-zh">活着</div><div class="tok-py">huózhe</div><div class="tok-fr">vivre · être en vie</div></div><div class="tok"><div class="tok-zh">意义</div><div class="tok-py">yìyì</div><div class="tok-fr">sens · signification</div></div><div class="tok"><div class="tok-zh">尽头</div><div class="tok-py">jìntóu</div><div class="tok-fr">fin · bout</div></div><div class="tok"><div class="tok-zh">诅咒</div><div class="tok-py">zǔzhòu</div><div class="tok-fr">malédiction</div></div><div class="tok"><div class="tok-zh">做出选择</div><div class="tok-py">zuò chū xuǎnzé</div><div class="tok-fr">faire un choix</div></div><div class="tok"><div class="tok-zh">答复</div><div class="tok-py">dáfù</div><div class="tok-fr">réponse</div></div><div class="tok"><div class="tok-zh">正因如此</div><div class="tok-py">zhèng yīn rúcǐ</div><div class="tok-fr">précisément pour cette raison</div></div><div class="tok"><div class="tok-zh">孤身</div><div class="tok-py">gūshēn</div><div class="tok-fr">seul(e), sans compagnie</div></div><div class="tok"><div class="tok-zh">再度</div><div class="tok-py">zàidù</div><div class="tok-fr">à nouveau · une nouvelle fois</div></div><div class="tok"><div class="tok-zh">包括……在内</div><div class="tok-py">bāokuò… zài nèi</div><div class="tok-fr">y compris…</div></div></section></article>
+<article class="phrase"><section class="hero"><div class="hero-top"><div>
+<div class="zh">哦……你甚至连我们的来历都忘得一干二净……蕾妮。</div><div class="pinyin">Ò… nǐ shènzhì lián wǒmen de láilì dōu wàng de yì gān èr jìng… Lěinī.</div>
+<div class="fr">Oh… tu as même complètement oublié d’où nous venons… René.</div>
+<div class="note">René est un nom propre, selon la précision de l’utilisateur. Les caractères reçus sont 蕾妮, lus Lěinī. 一干二净 est une expression signifiant « complètement » ; 来历 peut désigner les origines ou l’histoire de quelqu’un.</div>
+</div><div class="audio"><button onclick="speak('哦……你甚至连我们的来历都忘得一干二净……蕾妮。', 0.88)">🔊 Écouter</button><button onclick="speak('哦……你甚至连我们的来历都忘得一干二净……蕾妮。', 0.66)">🐢 Lent</button></div></div></section><section class="grid">
+<div class="tok"><div class="tok-zh">甚至</div><div class="tok-py">shènzhì</div><div class="tok-fr">même · jusqu’à</div></div>
+<div class="tok"><div class="tok-zh">连……都……</div><div class="tok-py">lián… dōu…</div><div class="tok-fr">même… (insistance)</div></div>
+<div class="tok"><div class="tok-zh">来历</div><div class="tok-py">láilì</div><div class="tok-fr">origine · histoire · provenance</div></div>
+<div class="tok"><div class="tok-zh">忘得</div><div class="tok-py">wàng de</div><div class="tok-fr">oublier, suivi du degré ou résultat</div></div>
+<div class="tok"><div class="tok-zh">一干二净</div><div class="tok-py">yì gān èr jìng</div><div class="tok-fr">complètement · sans rien laisser</div></div>
+<div class="tok"><div class="tok-zh">蕾妮</div><div class="tok-py">Lěinī</div><div class="tok-fr">René : nom propre, orthographe française indiquée</div></div>
+</section></article>
+<article class="phrase"><section class="hero"><div class="hero-top"><div>
+<div class="zh">母亲，赋予了我们生命之人，她是那么爱你。</div><div class="pinyin">Mǔqīn, fùyǔ le wǒmen shēngmìng zhī rén, tā shì nàme ài nǐ.</div>
+<div class="fr">Mère, celle qui nous a donné la vie… elle t’aime tant.</div>
+<div class="note">之 est une liaison littéraire comparable ici à 的. La première occurrence reçue comporte 了 après 赋予 ; la répétition sans 了 n’est pas ajoutée comme une seconde entrée.</div>
+</div><div class="audio"><button onclick="speak('母亲，赋予了我们生命之人，她是那么爱你。', 0.88)">🔊 Écouter</button><button onclick="speak('母亲，赋予了我们生命之人，她是那么爱你。', 0.66)">🐢 Lent</button></div></div></section><section class="grid">
+<div class="tok"><div class="tok-zh">母亲</div><div class="tok-py">mǔqīn</div><div class="tok-fr">mère (plus formel que 妈妈)</div></div>
+<div class="tok"><div class="tok-zh">赋予</div><div class="tok-py">fùyǔ</div><div class="tok-fr">donner · conférer · accorder</div></div>
+<div class="tok"><div class="tok-zh">生命</div><div class="tok-py">shēngmìng</div><div class="tok-fr">vie</div></div>
+<div class="tok"><div class="tok-zh">之人</div><div class="tok-py">zhī rén</div><div class="tok-fr">la personne qui… (tournure littéraire)</div></div>
+<div class="tok"><div class="tok-zh">那么</div><div class="tok-py">nàme</div><div class="tok-fr">tant · tellement</div></div>
+<div class="tok"><div class="tok-zh">爱你</div><div class="tok-py">ài nǐ</div><div class="tok-fr">t’aimer</div></div>
+</section></article>
+<article class="phrase"><section class="hero"><div class="hero-top"><div>
+<div class="zh">不过，我们亦是如此。</div><div class="pinyin">Búguò, wǒmen yì shì rúcǐ.</div>
+<div class="fr">Mais il en va de même pour nous.</div>
+<div class="note">Dans le contexte de la réplique précédente (« elle t’aime tant ») : « Mais nous aussi, nous t’aimons. » Le verbe aimer n’est pas répété dans cette phrase chinoise. 亦 est une forme littéraire de « aussi », proche de 也.</div>
+</div><div class="audio"><button onclick="speak('不过，我们亦是如此。', 0.88)">🔊 Écouter</button><button onclick="speak('不过，我们亦是如此。', 0.66)">🐢 Lent</button></div></div></section><section class="grid">
+<div class="tok"><div class="tok-zh">不过</div><div class="tok-py">búguò</div><div class="tok-fr">mais · cependant</div></div>
+<div class="tok"><div class="tok-zh">我们</div><div class="tok-py">wǒmen</div><div class="tok-fr">nous</div></div>
+<div class="tok"><div class="tok-zh">亦</div><div class="tok-py">yì</div><div class="tok-fr">aussi · également (littéraire)</div></div>
+<div class="tok"><div class="tok-zh">如此</div><div class="tok-py">rúcǐ</div><div class="tok-fr">ainsi · de cette manière</div></div>
+</section></article>
+    <footer>Audio : synthèse vocale chinoise du navigateur (voix zh-CN si disponible).</footer>
+  </main>
+
+<script>
+let voices = [];
+function refreshVoices(){ voices = speechSynthesis.getVoices(); }
+refreshVoices();
+if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = refreshVoices;
+
+function speak(text, rate){
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN';
+  u.rate = rate;
+  const preferred =
+    voices.find(v => /^zh[-_]CN/i.test(v.lang)) ||
+    voices.find(v => /^zh/i.test(v.lang));
+  if (preferred) u.voice = preferred;
+  speechSynthesis.speak(u);
+}
+</script>
+</body>
+</html>

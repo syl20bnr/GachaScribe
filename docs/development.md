@@ -1,0 +1,81 @@
+# Working on GachaScribe
+
+Keep checkouts of Metabolic, for the engine, and of Ueye beside this one:
+
+```text
+github/syl20bnr/learn-chinese-with-gacha
+github/tracel/metabolic
+github/tracel/ueye
+```
+
+The application and the browser reader build on whatever that Ueye checkout
+holds. The Rust version is the one in `Cargo.toml`, with the MSVC build tools.
+
+```powershell
+xtask run                     # build and run, engine included
+xtask run -- --mini
+xtask run --without-engine    # the engine's first build is long
+xtask check format
+xtask check lint
+xtask test unit
+xtask validate                # audit, format, lint, typos and tests
+xtask icons                   # draw the icons again from src/quill.rs and assets/brand
+xtask web build --release     # the browser reader, into web/dist
+```
+
+Without the installed `xtask` wrapper, `cargo xtask` takes the same arguments.
+
+Three Cargo workspaces share this repository, because each selects what the
+others must not:
+
+| | |
+| --- | --- |
+| `.` | The application, `domain` (what the browser reader shares) and `xtask` |
+| `engine` | Metabolic and Burn, at their own versions; always built optimized |
+| `web` | The browser reader, on Ueye's egui backend: Iced does not run there |
+
+The engine's tests are run from its folder: `cargo test --release`.
+`web build` needs the `wasm32-unknown-unknown` target and `wasm-bindgen` 0.2.129,
+in `target/web-tools/bin` or on the `PATH`. `GACHASCRIBE_WEB_DIR` names another
+bundle to serve.
+
+## Look without opening a window
+
+`--preview` draws a window on the processor and saves it as a PNG. Nothing opens
+or plays, no shortcut is taken, and the data is a fixture in a temporary folder:
+
+```powershell
+xtask run --without-engine -- --preview C:\Temp\home.png --preview-state ready
+xtask run --without-engine -- --preview C:\Temp\bar.png --mini --preview-state ready
+```
+
+| | |
+| --- | --- |
+| `--preview-page` | `home`, `phrases`, `dictionary` or `settings` |
+| `--preview-state` | `idle`, `recording`, `realtime`, `transcribing`, `enriching`, `ready`, `long`, `aligned-long`, `historical`, `missing-meaning` or `error` |
+| `--preview-whisper` | `missing`, `sign-in`, `download`, `loading` or `ready` |
+| `--preview-size 1180x780`, `--preview-scale 1.5` | The window, or the display the bar stands on |
+| `--preview-hover X Y`, `--preview-click X Y`, `--preview-scroll Y` | What the pointer does first |
+| `--bar-top`, `--preview-bar-opacity 0.3`, `--preview-opacity-open` | The bar |
+| `--preview-words`, `--preview-dictionary-query nihao` | The dictionary |
+| `--preview-audio SAVED.wav` | The spectrum of an existing mono recording |
+
+## Other tools
+
+- `--transcribe AUDIO.wav` prints what the installed Whisper hears. It uses the
+  graphics card.
+- `--record OUTPUT.wav` records the sound Windows plays until `OUTPUT.stop`
+  exists, for at most 90 seconds.
+- `--serve-library --library-fixture` serves two example phrases to the browser.
+
+One test plays a quiet tone and records it back. It is ignored unless named:
+
+```powershell
+cargo test --locked windows_loopback -- --ignored --nocapture
+```
+
+[AGENTS.md](../AGENTS.md) holds the rules for working here,
+[VALIDATION.md](../VALIDATION.md) what was checked and when, and
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) the licenses of what is embedded.
+The first notebook is a copy of `assets/vocabulaire_chinois_NTE.html`, described
+in `reference.json`; the original is never changed.

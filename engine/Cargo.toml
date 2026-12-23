@@ -1,0 +1,40 @@
+[package]
+name = "gachascribe-engine"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "The Metabolic inference engine as GachaScribe runs it: one process serving one Whisper to the application."
+publish = false
+
+# A workspace of its own: the engine links Burn and CubeCL, which the
+# application's build never compiles. Its lock starts from Metabolic's, so it
+# builds the versions Metabolic is tested with (`xtask engine lock`).
+[workspace]
+
+# Metabolic's engine, by path: the checkouts sit under the same `github` folder.
+[dependencies]
+metabolic-contract = { path = "../../../tracel/metabolic/crates/engine/metabolic-contract" }
+metabolic-inference = { path = "../../../tracel/metabolic/crates/engine/metabolic-inference", default-features = false, features = ["fusion", "vulkan"] }
+metabolic-models = { path = "../../../tracel/metabolic/crates/engine/metabolic-models", default-features = false }
+metabolic-platform = { path = "../../../tracel/metabolic/crates/engine/metabolic-platform", features = ["vulkan"] }
+metabolic-extension = { path = "../../../tracel/metabolic/crates/engine/metabolic-extension", default-features = false }
+# The Tracel Console the packages are pulled from, as Metabolic pulls them.
+metabolic-console = { path = "../../../tracel/metabolic/crates/chat-app/host/metabolic-console" }
+# Metabolic Chat's live dictation: where to cut a growing recording and what
+# to transcribe again as it grows.
+metabolic-ui-core = { path = "../../../tracel/metabolic/crates/chat-app/ui/core" }
+# The revision Metabolic's own workspace names: both must resolve to one Burn.
+burn = { git = "https://github.com/tracel-ai/burn", rev = "aa816f6658793476aa1387a68cb9b7693f1ec134", default-features = false }
+tracel = "0.12.3"
+hound = "3.5"
+log = { version = "0.4", features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+incremental = true

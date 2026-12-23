@@ -1,0 +1,17 @@
+<style id="lc-extension">
+.lc-card{margin:28px 0;padding:28px;border:1px solid #655278;border-radius:18px;background:#1e2338;color:#f5f0e9;font:17px/1.6 system-ui}.lc-card h2{color:#f2dbad;font-size:30px;line-height:1.5}.lc-kicker{font-size:11px;letter-spacing:.16em;color:#c6b3e5}.lc-pinyin{color:#c6b3e5}.lc-card button{background:#e9d6b0;color:#202134;border:0;border-radius:20px;padding:9px 18px;margin-right:8px;cursor:pointer}.lc-card audio{width:100%}.lc-word{position:relative;display:inline-block;border-bottom:1px dotted #d8b7ef;padding:4px 8px;cursor:help}.lc-word>span{display:none;position:absolute;left:0;bottom:100%;min-width:180px;padding:12px;border-radius:8px;background:#fff6e7;color:#232137;box-shadow:0 3px 20px #0006;z-index:5}.lc-word:hover>span,.lc-word:focus>span{display:block}.lc-card details{font-size:14px;margin-top:16px;color:#cec7da}.lc-card button:focus-visible,.lc-word:focus-visible{outline:3px solid #a6e7ed;outline-offset:3px}
+</style>
+<script>
+function lcSpeak(button) {
+  if (!('speechSynthesis' in window)) { alert('Synthèse vocale indisponible dans ce navigateur.'); return; }
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(button.dataset.text);
+  utterance.lang = 'zh-CN'; utterance.rate = Number(button.dataset.rate);
+  const voices = speechSynthesis.getVoices();
+  const voice = voices.find(v => /^zh[-_]CN/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang));
+  if (voice) utterance.voice = voice;
+  window.lcUtterance = utterance;
+  speechSynthesis.speak(utterance);
+}
+if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', () => speechSynthesis.getVoices()); }
+</script>

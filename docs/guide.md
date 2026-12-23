@@ -1,0 +1,109 @@
+# GachaScribe guide
+
+How each part behaves, and where your data is.
+
+## Use it
+
+```powershell
+xtask bundle
+```
+
+builds `target\GachaScribe`: `gachascribe.exe` and the engine it starts,
+`gachascribe-engine.exe`. Keep the two together. Open `gachascribe.exe` from the
+Explorer; nothing is installed and nothing starts with Windows. Opening it again
+brings the running one forward.
+
+| | |
+| --- | --- |
+| **Ctrl+Shift+F9** | Start, then stop, a recording. Change it in the settings. |
+| **Ctrl+F9** | Show or hide the subtitle bar. |
+| Tray icon | Click to open the window. Its menu has the bar, the capture and Quit. |
+
+Closing the window leaves GachaScribe in the tray. The tray icon carries a red
+dot while it records.
+
+The first time, **Installer Whisper** asks for a sign-in to Tracel Console: it
+shows a code, you confirm it on the Console's page. The model is then downloaded
+once (1.6 GB for Turbo).
+
+`--mini` opens on the subtitle bar and `--background` in the tray.
+
+## Capture
+
+- WASAPI loopback records the default Windows **output**, never a microphone.
+  It hears everything Windows plays, other applications included.
+- The start chime ends before the recording begins and the recording ends before
+  the stop chime. The volume at zero mutes both.
+- A recording lasts at most 90 seconds. It is written as it comes to a mono WAV,
+  and samples lost to a busy computer are reported, never hidden.
+- **Écoute continue** cuts what is heard at 0.7 second of quiet, or about every
+  12 seconds, and transcribes each part. Translation follows once it stops. It
+  never starts by itself, stops after four hours, and stops rather than drop
+  sound when eight parts wait. Its gate measures energy, not speech: music can
+  force a cut, and a sentence may straddle two parts.
+
+## Transcription
+
+- The engine is a process of its own, at below normal priority. It loads Whisper
+  when a recording needs it and ends when none waits, which gives the graphics
+  card its memory back whole. **Pause** ends it at once and keeps the queue.
+- The models are the ones Metabolic publishes: Turbo (default), Small, Base and
+  Tiny. The engine keeps them in its own folder, and reads those the Metabolic
+  application pulled. A package in the format from before the Console cannot be
+  loaded any more.
+- Whisper can invent words on music or noise. Silence, very short recordings and
+  steady tones are refused before it runs; this is not a measure of confidence,
+  and every automatic transcript keeps a note asking to listen again.
+- Simplified or traditional characters are chosen per capture, converted locally
+  by OpenCC. The text as recognized is kept beside the converted one.
+
+## Subtitle bar
+
+- Drawn on the processor in a window that never takes the focus: it costs the
+  game no graphics memory. A click where it is transparent reaches the game.
+- It opens on the display of the window in use, at the bottom or the top. Games
+  must run windowed or borderless: nothing can stand over exclusive full screen.
+- Words are grouped only when the translation gave groups that match the text
+  exactly. Otherwise the phrase and its pinyin stay whole.
+- Point at a word for its meaning, click to keep it in the dictionary. Kept words
+  are green.
+
+## Translation
+
+GachaScribe uses the official
+[Sign in with ChatGPT](https://developers.openai.com/siwc) flow with your own
+plan. Only the transcribed text is sent; the sound never leaves the computer.
+There is no API key and no paid fallback. Requests use `store:false`, and an
+answer that is cut short or changes the original text is refused. **Déconnecter**
+deletes the sign-in from this computer; access is revoked in ChatGPT's settings.
+
+## Notebooks and dictionary
+
+- Each capture keeps the notebook and the language it was made for. A phrase
+  enters the database first, then its HTML notebook, which is backed up before
+  each change and never rewritten over someone else's edit.
+- **Lire dans le navigateur** serves the notebooks to your browser from
+  `127.0.0.1`, for as long as GachaScribe runs. The page cannot be reached
+  without the key in its address.
+- The dictionary keeps a word with its pronunciation, its meaning, its language
+  and the phrases it came from. Different meanings stay apart.
+
+## Your data
+
+Everything is in `%LOCALAPPDATA%\GachaScribe`, or in the folder
+`GACHASCRIBE_DATA_DIR` names:
+
+| | |
+| --- | --- |
+| `gachascribe.db` | Settings, captures, phrases, notebooks and dictionary (Turso, local only) |
+| `captures`, `notebooks` | Recordings and HTML notebooks |
+| `chatgpt-plan.dpapi` | The ChatGPT sign-in, encrypted for your Windows account |
+| `engine` | Whisper models, compiled kernels, the Console sign-in (encrypted) and the log |
+
+The application was once called Eclats. On its first launch GachaScribe copies
+`%LOCALAPPDATA%\Eclats`, checks every file against the original, then uses the
+copy; the old folder stays as it was. It stops with a message rather than merge
+two folders that differ. `--migrate-storage` does this and nothing else.
+
+A missing database is an error, never a reason to start again from old files.
+To back up, quit GachaScribe and copy the whole folder.

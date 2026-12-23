@@ -1,0 +1,21 @@
+# The reader runs in the browser, where Ueye's Iced backend does not: a
+# workspace of its own, so that each build selects one backend.
+[workspace]
+
+[package]
+name = "gachascribe-web"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+[lib]
+crate-type = ["cdylib", "rlib"]
+[dependencies]
+gachascribe-domain = { path = "../domain" }
+serde_json = "1"
+ueye = { path = "../../../tracel/ueye/toolkit/crates/ueye", default-features = false, features = ["egui", "glow-layers", "fonts"] }
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.129"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["Window","Document","Location","Request","RequestInit","RequestMode","Headers","Response","SpeechSynthesis","SpeechSynthesisUtterance","SpeechSynthesisVoice","console"] }

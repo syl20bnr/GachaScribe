@@ -1,0 +1,6 @@
+[alias]
+xtask = "run --locked --target-dir target/xtask --package xtask --bin xtask --"
+
+# tracel-ai/ueye is private: fetch it with the git CLI so its credentials apply.
+[net]
+git-fetch-with-cli = true

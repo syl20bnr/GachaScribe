@@ -1,0 +1,42 @@
+[files]
+# French/Mandarin/pinyin reference data and browser notebook templates.
+# Their original wording and uncertainty notes must not be English-corrected.
+extend-exclude = ["assets/*.html"]
+
+[default.extend-words]
+# Valid French words in the interface and its tests.
+adresse = "adresse"
+groupe = "groupe"
+groupes = "groupes"
+ratatui = "ratatui"
+alignement = "alignement"
+existant = "existant"
+autorisation = "autorisation"
+combinaison = "combinaison"
+complet = "complet"
+convertie = "convertie"
+copie = "copie"
+cours = "cours"
+exemple = "exemple"
+fonctions = "fonctions"
+invalide = "invalide"
+inventer = "inventer"
+moteur = "moteur"
+partiel = "partiel"
+pris = "pris"
+sur = "sur"
+transcrit = "transcrit"
+jonction = "jonction"
+explicite = "explicite"
+contextes = "contextes"
+restauration = "restauration"
+limite = "limite"
+convient = "convient"
+celles = "celles"
+calculs = "calculs"
+reste = "reste"
+# Windows' own TME_LEAVE.
+tme = "tme"
+
+[default.extend-identifiers]
+PNGs = "PNGs"

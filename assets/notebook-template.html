@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GachaScribe · Carnet chinois</title>
+  <style>
+    :root{
+      --bg:#0b0d12; --panel:#121722; --panel2:#171d2a; --text:#f6f7fb;
+      --muted:#9ea8ba; --line:#263044; --accent:#8bd8ff; --accent2:#c5a7ff;
+      --good:#9fe6c1; --shadow:0 18px 60px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; color:var(--text); background:
+      radial-gradient(circle at 15% 0%, rgba(139,216,255,.10), transparent 34%),
+      radial-gradient(circle at 90% 10%, rgba(197,167,255,.08), transparent 30%),
+      var(--bg);
+      font:15px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .wrap{max-width:1120px;margin:auto;padding:42px 22px 80px}
+    header{display:flex;justify-content:space-between;gap:24px;align-items:flex-end;margin-bottom:28px}
+    .eyebrow{color:var(--accent);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:11px}
+    h1{font-size:clamp(30px,5vw,54px);line-height:1.05;margin:8px 0 8px}
+    .sub{color:var(--muted);max-width:720px}
+    .count{padding:8px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);white-space:nowrap}
+    .phrase{
+      border:1px solid var(--line); border-radius:22px; overflow:hidden;
+      background:linear-gradient(180deg,rgba(255,255,255,.025),transparent),var(--panel);
+      box-shadow:var(--shadow);
+    }
+    .phrase + .phrase{margin-top:22px}
+    .hero{padding:26px 28px;border-bottom:1px solid var(--line)}
+    .hero-top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+    .zh{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:clamp(32px,5vw,52px);font-weight:700;letter-spacing:.02em}
+    .pinyin{font-size:20px;color:var(--accent);margin-top:6px}
+    .fr{font-size:18px;margin-top:14px}
+    .note{margin-top:12px;color:var(--muted);font-size:13px}
+    button{
+      border:1px solid #34425c; color:var(--text); background:#1b2434; border-radius:12px;
+      padding:10px 13px; cursor:pointer; font-weight:700; transition:.15s ease;
+    }
+    button:hover{transform:translateY(-1px);border-color:var(--accent);background:#202b3e}
+    .audio{display:flex;gap:8px;flex-wrap:wrap}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+    .tok{padding:20px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:160px}
+    .tok:nth-child(4n){border-right:0}
+    .tok-zh{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:29px;font-weight:750}
+    .tok-py{color:var(--accent2);font-weight:700;margin:2px 0 9px}
+    .tok-fr{color:#dce2ec}
+    .tag{display:inline-block;margin-top:10px;font-size:11px;color:var(--good);border:1px solid rgba(159,230,193,.24);background:rgba(159,230,193,.06);padding:3px 7px;border-radius:999px}
+    footer{margin-top:20px;color:var(--muted);font-size:12px}
+    @media(max-width:820px){.grid{grid-template-columns:repeat(2,1fr)}.tok:nth-child(4n){border-right:1px solid var(--line)}.tok:nth-child(2n){border-right:0}}
+    @media(max-width:560px){header{align-items:flex-start;flex-direction:column}.grid{grid-template-columns:1fr}.tok,.tok:nth-child(n){border-right:0}.hero-top{flex-direction:column}.audio{width:100%}.audio button{flex:1}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">GachaScribe · 中文</div>
+        <h1>Vocabulaire chinois</h1>
+        <div class="sub">Caractères · pinyin · traduction</div>
+      </div>
+      <div class="count">Répliques</div>
+    </header>
+
+    
+
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <footer>Audio : synthèse vocale chinoise du navigateur (voix zh-CN si disponible).</footer>
+  </main>
+
+<script>
+let voices = [];
+function refreshVoices(){ voices = speechSynthesis.getVoices(); }
+refreshVoices();
+if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = refreshVoices;
+
+function speak(text, rate){
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN';
+  u.rate = rate;
+  const preferred =
+    voices.find(v => /^zh[-_]CN/i.test(v.lang)) ||
+    voices.find(v => /^zh/i.test(v.lang));
+  if (preferred) u.voice = preferred;
+  speechSynthesis.speak(u);
+}
+</script>
+</body>
+</html>

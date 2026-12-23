@@ -9,7 +9,8 @@ github/tracel/ueye
 ```
 
 The application and the browser reader build on whatever that Ueye checkout
-holds. The Rust version is the one in `Cargo.toml`.
+holds; a release builds on the revisions named in
+`.github/actions/setup/action.yml`. `rust-toolchain.toml` names the Rust version.
 Windows needs the MSVC build tools, macOS those of Xcode, and Ubuntu or Debian:
 
 ```sh
@@ -27,6 +28,7 @@ xtask validate                # audit, format, lint, typos and tests
 xtask icons                   # draw the icons again from src/quill.rs and assets/brand
 xtask web build --release     # the browser reader, into web/dist
 xtask bundle                  # the optimized application, in target/GachaScribe
+xtask package                 # what a release ships for this system, in dist
 ```
 
 Without the installed `xtask` wrapper, `cargo xtask` takes the same arguments.
@@ -57,7 +59,8 @@ xtask run --without-engine -- --preview C:\Temp\bar.png --mini --preview-state r
 
 | | |
 | --- | --- |
-| `--preview-page` | `home`, `phrases`, `dictionary` or `settings` |
+| `--preview-page` | `home`, `phrases`, `dictionary`, `settings` or `update` |
+| `--preview-update` | `checking`, `current`, `available`, `obstacle`, `installing` or `failed` |
 | `--preview-state` | `idle`, `recording`, `realtime`, `transcribing`, `enriching`, `ready`, `long`, `aligned-long`, `historical`, `missing-meaning` or `error` |
 | `--preview-whisper` | `missing`, `sign-in`, `download`, `loading` or `ready` |
 | `--preview-size 1180x780`, `--preview-scale 1.5` | The window, or the display the bar stands on |

@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=GachaScribe
+GenericName=Chinese Subtitles for Games
+GenericName[fr]=Sous-titres chinois pour les jeux
+Comment=Learn Chinese from the games you play
+Comment[fr]=Apprendre le chinois avec les jeux auxquels on joue
+Exec=gachascribe
+Icon=io.github.syl20bnr.GachaScribe
+Terminal=false
+StartupWMClass=io.github.syl20bnr.GachaScribe
+Categories=Education;Languages;
+Keywords=chinese;mandarin;pinyin;subtitles;game;
+Actions=capture;bar;
+
+[Desktop Action capture]
+Name=Start or stop recording
+Name[fr]=Commencer ou arrêter la capture
+Exec=gachascribe --toggle-capture
+
+[Desktop Action bar]
+Name=Show or hide the subtitle bar
+Name[fr]=Afficher ou masquer la barre
+Exec=gachascribe --toggle-bar

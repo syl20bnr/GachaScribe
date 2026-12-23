@@ -1,0 +1,68 @@
+name: Set up GachaScribe
+description: >-
+  Fetch Ueye and Metabolic beside this repository, as docs/development.md lays
+  them out, with the Rust toolchain, the native headers and the locked crates.
+inputs:
+  tracel-read-token:
+    description: Read-only token for the private Ueye and Metabolic sources.
+    required: true
+runs:
+  using: composite
+  steps:
+    # Released with these exact sources. Move a revision and the lock files
+    # together.
+    - uses: actions/checkout@v6
+      with:
+        repository: tracel-ai/ueye
+        ref: 638e7d4f320cbdc865e0ed9b0335a894b85e95c5 # v0.23.4
+        path: tracel/ueye
+        token: ${{ inputs.tracel-read-token }}
+        persist-credentials: false
+
+    - uses: actions/checkout@v6
+      with:
+        repository: tracel-ai/metabolic
+        ref: 189358f724205fd671a0728f31d1a23cda258c33
+        path: tracel/metabolic
+        token: ${{ inputs.tracel-read-token }}
+        persist-credentials: false
+
+    - name: Install Rust from rust-toolchain.toml
+      shell: bash
+      working-directory: syl20bnr/learn-chinese-with-gacha
+      run: rustup toolchain install --no-self-update
+
+    - name: Install Linux sound and window system headers
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y pkg-config libasound2-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev
+
+    # The token lives only for this step, before any build script runs.
+    - name: Fetch the locked crates
+      shell: bash
+      working-directory: syl20bnr/learn-chinese-with-gacha
+      env:
+        TRACEL_READ_TOKEN: ${{ inputs.tracel-read-token }}
+        GIT_TERMINAL_PROMPT: "0"
+        GIT_CONFIG_COUNT: "3"
+        GIT_CONFIG_KEY_0: credential.helper
+        GIT_CONFIG_VALUE_0: ""
+        GIT_CONFIG_KEY_1: credential.useHttpPath
+        GIT_CONFIG_VALUE_1: "true"
+        GIT_CONFIG_KEY_2: credential.https://github.com/tracel-ai/ueye.helper
+        GIT_CONFIG_VALUE_2: >-
+          !read_ueye() {
+            if [ "$1" = get ] && [ -n "$TRACEL_READ_TOKEN" ]; then
+              printf "username=x-access-token\npassword=%s\n" "$TRACEL_READ_TOKEN";
+            fi;
+          }; read_ueye
+      # The engine's lock follows the Metabolic checkout it is developed with,
+      # which may name a crate more than the revision above: Cargo then drops
+      # that name, and the revisions stay the locked ones.
+      run: |
+        cargo fetch --locked --target host-tuple
+        cargo fetch --target host-tuple --manifest-path engine/Cargo.toml
+        git diff --stat -- engine/Cargo.lock
+        cargo fetch --locked --target wasm32-unknown-unknown --manifest-path web/Cargo.toml

@@ -1,0 +1,53 @@
+name: gachascribe
+arch: amd64
+version: ${VERSION}
+release: 1
+section: education
+maintainer: &maintainer syl20bnr <syl20bnr@users.noreply.github.com>
+homepage: https://github.com/syl20bnr/learn-chinese-with-gacha
+description: Learn Chinese from the games you play.
+archlinux:
+  packager: *maintainer
+
+contents:
+  # The programs find each other and the reader by their folder.
+  - src: dist/GachaScribe/gachascribe
+    dst: /usr/lib/gachascribe/gachascribe
+    file_info:
+      mode: 0755
+  - src: dist/GachaScribe/gachascribe-engine
+    dst: /usr/lib/gachascribe/gachascribe-engine
+    file_info:
+      mode: 0755
+  - src: dist/GachaScribe/web
+    dst: /usr/lib/gachascribe/web
+    type: tree
+  - src: /usr/lib/gachascribe/gachascribe
+    dst: /usr/bin/gachascribe
+    type: symlink
+  - src: dist/GachaScribe/licenses
+    dst: /usr/share/licenses/gachascribe
+    type: tree
+  - src: packaging/io.github.syl20bnr.GachaScribe.desktop
+    dst: /usr/share/applications/io.github.syl20bnr.GachaScribe.desktop
+  - src: assets/brand/gachascribe.png
+    dst: /usr/share/icons/hicolor/256x256/apps/io.github.syl20bnr.GachaScribe.png
+
+overrides:
+  archlinux:
+    depends:
+      - glibc
+      - gcc-libs
+      - alsa-lib
+      - wayland
+      - libxkbcommon
+      - vulkan-icd-loader
+  deb:
+    depends:
+      - libc6 (>= 2.39)
+      - libgcc-s1
+      - libstdc++6
+      - libasound2t64
+      - libwayland-client0
+      - libxkbcommon0
+      - libvulkan1

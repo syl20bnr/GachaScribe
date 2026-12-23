@@ -1,5 +1,6 @@
 //! GachaScribe as it is used: the optimized application and its engine in one
-//! folder, to start from the Explorer or pin to the taskbar.
+//! folder, to start from the Explorer or pin to the taskbar. `package` makes
+//! what a release ships of it.
 use crate::engine;
 use std::{path::Path, process::Command};
 use tracel_xtask::prelude::*;

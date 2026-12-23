@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: syl20bnr/learn-chinese-with-gacha
+
+jobs:
+  application:
+    name: Application / ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, macos-26, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: syl20bnr/learn-chinese-with-gacha
+          persist-credentials: false
+
+      - uses: ./syl20bnr/learn-chinese-with-gacha/.github/actions/setup
+        with:
+          tracel-read-token: ${{ secrets.TRACEL_READ_TOKEN }}
+
+      - name: Check formatting
+        if: runner.os == 'Linux'
+        run: |
+          cargo fmt --check --package gachascribe --package gachascribe-domain --package xtask
+          cargo fmt --check --manifest-path engine/Cargo.toml --package gachascribe-engine
+          cargo fmt --check --manifest-path web/Cargo.toml --package gachascribe-web
+
+      - name: Lint
+        run: cargo clippy --locked --package gachascribe --package gachascribe-domain --package xtask --all-targets --no-deps -- -D warnings
+
+      - name: Test
+        run: cargo test --locked --package gachascribe --package gachascribe-domain --package xtask
+
+      - name: Lint the browser reader
+        if: runner.os == 'Linux'
+        run: cargo clippy --locked --manifest-path web/Cargo.toml --target wasm32-unknown-unknown --no-deps -- -D warnings
+
+  engine:
+    name: Engine / ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, macos-26, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: syl20bnr/learn-chinese-with-gacha
+          persist-credentials: false
+
+      - uses: ./syl20bnr/learn-chinese-with-gacha/.github/actions/setup
+        with:
+          tracel-read-token: ${{ secrets.TRACEL_READ_TOKEN }}
+
+      - name: Lint
+        run: cargo clippy --locked --manifest-path engine/Cargo.toml --package gachascribe-engine --all-targets --no-deps -- -D warnings

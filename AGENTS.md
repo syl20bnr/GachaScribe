@@ -1,13 +1,15 @@
 # Repository workflow
 
-GachaScribe is a Windows application. Read
+GachaScribe runs on Windows, macOS and Linux. What each system does its own way
+is in a module per system (`src/overlay`, `src/hotkeys`): keep `cfg` out of the
+rest where a module can hold it. Read
 [docs/development.md](docs/development.md) first: this repository holds three Cargo workspaces, the
 application, `engine` and `web`, and each selects what the others must not.
 
 Use the installed Tracel `xtask` wrapper. Read `xtask +skill` and `xtask --help`
 before changing the task workflow. `cargo xtask` is the fallback alias for
 machines without the wrapper. Base commands come from `tracel-xtask`; only `run`,
-`bundle`, `icons` and `web` are ours. Do not duplicate the base checks in scripts.
+`bundle`, `package`, `icons` and `web` are ours. Do not duplicate the base checks in scripts.
 
 Use `xtask check format`, `xtask check lint`, `xtask test unit`, `xtask build`
 and `xtask validate`. `xtask fix --yes format` intentionally edits this workspace.
@@ -32,4 +34,7 @@ makes for use that outlives an automation session.
 
 Preserve user captures, notebooks, reference assets, uncertainty notes and
 authentication. Never sign in, accept a consent or run a paid inference for the
-user, and never read or print the encrypted sign-ins.
+user, and never read or print the stored sign-ins.
+
+Never push a version tag unless asked: it publishes a release that installed
+copies offer to their users. [docs/releases.md](docs/releases.md) says how.

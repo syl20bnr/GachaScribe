@@ -1,6 +1,7 @@
 mod bundle;
 mod engine;
 mod icons;
+mod package;
 #[allow(dead_code, reason = "an icon stands still")]
 #[path = "../../src/quill.rs"]
 mod quill;
@@ -15,6 +16,8 @@ enum Command {
     Run(run::RunArgs),
     /// Put the optimized application and its engine in target/GachaScribe.
     Bundle(bundle::BundleArgs),
+    /// Put what a release ships for this system in dist.
+    Package(package::PackageArgs),
     /// Draw the application's and the tray's icons from their SVG.
     Icons(icons::IconsArgs),
     /// Build or check the Ueye egui WebAssembly SPA.
@@ -25,6 +28,7 @@ fn main() -> anyhow::Result<()> {
     let (args, environment) = init_xtask::<Command>(parse_args::<Command>()?)?;
     match args.command {
         Command::Bundle(args) => bundle::handle(args),
+        Command::Package(args) => package::handle(args),
         Command::Icons(args) => icons::handle(args),
         Command::Web(args) => web::handle(args),
         Command::Run(args) => {

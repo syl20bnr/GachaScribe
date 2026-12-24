@@ -16,7 +16,7 @@ Take the file for your system from
 | Other Linux, x64 | `GachaScribe-linux-x86_64.tar.gz` |
 
 **À propos** names the version and looks for another. GachaScribe also
-looks by itself every four hours and says so in the sidebar. Nothing is
+looks by itself every four hours and says so at the foot of the window. Nothing is
 downloaded until you choose **Mettre à jour et redémarrer**: the new version is
 checked against its published SHA-256, takes the place of the old one and starts.
 If it does not start, the old one comes back. Your data is not touched.

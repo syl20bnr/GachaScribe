@@ -1,9 +1,8 @@
 //! The page about the application: who made it, and its new versions, with a
-//! reminder of them in the sidebar.
+//! reminder of them in the foot of the window.
 use crate::{
     APP_NAME,
     design::{GOLD, card, column, fill, ink, muted, overline, row, stretch, title},
-    settings_view::WIDEST,
     ui::{Application, Message, Page},
     update::{Change, ChangeKind, RELEASES, REPOSITORY, Release, Status, VERSION},
 };
@@ -63,9 +62,9 @@ fn author() -> Element<Message> {
         .child(profile)
         .into()
 }
-/// The sidebar's foot, which begins with a new version when there is one.
+/// The end of the window's foot, which begins with a new version when there is one.
 pub fn reminder(app: &Application) -> p::Stack<Message> {
-    let foot = column().gap(10.0);
+    let foot = row().gap(8.0);
     let Some(release) = app.updates.offered() else {
         return foot;
     };
@@ -76,7 +75,6 @@ pub fn reminder(app: &Application) -> p::Stack<Message> {
             .intent(Intent::Primary)
             .emphasis(Emphasis::Soft)
             .size(Size::Sm)
-            .full_width(true)
             .on_press(Message::Go(Page::About)),
     )
 }
@@ -84,7 +82,6 @@ pub fn view(app: &Application) -> Element<Message> {
     let status = &app.updates.status;
     let mut page = column()
         .gap(16.0)
-        .max_width(WIDEST)
         .child(identity())
         .child(card(state(status, app.updates.offered().is_some())));
     if let Status::Available(release) = status

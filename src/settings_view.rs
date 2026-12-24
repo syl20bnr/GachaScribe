@@ -71,7 +71,6 @@ pub fn view(app: &Application) -> Element<Message> {
     .layout(
         column()
             .gap(16.0)
-            .max_width(WIDEST)
             .child(TabList::new().bordered(false))
             .child(content),
     )

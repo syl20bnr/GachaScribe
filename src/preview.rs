@@ -78,14 +78,9 @@ impl<'a> Preview<'a> {
         if let Some(update) = self.value("--preview-update") {
             app.updates.status = crate::update_view::preview(update)?;
         }
-        app.page = match self.value("--preview-page") {
-            Some("phrases") => Page::Phrases,
-            Some("dictionary") => Page::Dictionary,
-            Some("settings") => Page::Settings,
-            Some("about") => Page::About,
-            None | Some("home") => Page::Home,
-            Some(page) => anyhow::bail!("Page inconnue : {page}"),
-        };
+        if let Some(page) = self.value("--preview-page") {
+            app.page = Page::from_key(page).context("Page inconnue")?;
+        }
         if let Some(section) = self.value("--preview-section") {
             app.section = Section::from_key(section).context("Onglet inconnu")?;
         }

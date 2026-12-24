@@ -1,4 +1,4 @@
-//! The main window: where to go on the left, the page on the right.
+//! The main window: the pages' tabs above, the page, and a foot.
 use crate::{
     APP_NAME,
     design::{
@@ -28,27 +28,36 @@ pub fn view(app: &Application) -> Element<Message> {
         Page::Settings => crate::settings_view::view(app),
         Page::About => crate::update_view::view(app),
     };
+    let widest = match app.page {
+        Page::Settings | Page::About => crate::settings_view::WIDEST,
+        _ => WIDEST,
+    };
     let mut page = column().gap(16.0);
     if !app.notice.is_empty() {
         page = page.child(notice(&app.notice));
     }
-    p::Stack::row()
+    let page = ScrollArea::new()
+        .key(format!("page-{:?}", app.page))
         .width(fill())
         .height(fill())
-        .child(sidebar(app))
         .child(
-            column().fill(1.0).height(fill()).child(top(app)).child(
-                ScrollArea::new()
-                    .key(format!("page-{:?}", app.page))
+            p::Panel::new(
+                p::Stack::column()
                     .width(fill())
-                    .height(fill())
-                    .child(
-                        p::Panel::new(page.child(content).max_width(WIDEST))
-                            .fill(Paint::None)
-                            .width(fill())
-                            .padding(sides(28.0, 8.0)),
-                    ),
-            ),
+                    .align(p::Align::Center)
+                    .child(page.child(content).max_width(widest)),
+            )
+            .fill(Paint::None)
+            .width(fill())
+            .padding(sides(28.0, 16.0)),
+        );
+    pages(app)
+        .layout(
+            column()
+                .height(fill())
+                .child(bar())
+                .child(page)
+                .child(foot(app)),
         )
         .into()
 }
@@ -64,66 +73,72 @@ pub fn logo(side: f32) -> Element<Message> {
     .height(p::Length::Px(side))
     .into()
 }
-fn sidebar(app: &Application) -> Element<Message> {
-    let entry = |page, label: &str, icon, count: usize| {
-        let entry = NavItem::new(label)
-            .key(format!("go-{page:?}"))
-            .icon(icon)
-            .selected(app.page == page)
-            .glide_group("pages")
-            .on_press(Message::Go(page));
+/// The pages, each with its tab.
+fn pages(app: &Application) -> Tabs<Message> {
+    let tabs = Page::ALL.map(|page| {
+        let (label, icon, count) = match page {
+            Page::Home => ("Accueil", Icon::Home, 0),
+            Page::Phrases => ("Répliques", Icon::Message, app.state.clips.len()),
+            Page::Dictionary => ("Dictionnaire", Icon::BookOpen, app.dictionary.words.len()),
+            Page::Settings => ("Réglages", Icon::Settings, 0),
+            Page::About => ("À propos", Icon::Info, 0),
+        };
+        let tab = Tab::new(page.key(), label).icon(icon);
         match count {
-            0 => entry,
-            count => entry.badge(count.to_string()),
+            0 => tab,
+            count => tab.badge(count.to_string()),
         }
-    };
-    let pages = column()
-        .gap(4.0)
-        .child(entry(Page::Home, "Accueil", Icon::Home, 0))
-        .child(entry(
-            Page::Phrases,
-            "Répliques",
-            Icon::Message,
-            app.state.clips.len(),
-        ))
-        .child(entry(
-            Page::Dictionary,
-            "Dictionnaire",
-            Icon::BookOpen,
-            app.dictionary.words.len(),
-        ))
-        .child(entry(Page::Settings, "Réglages", Icon::Settings, 0))
-        .child(
-            p::Panel::new(Divider::new())
-                .fill(Paint::None)
-                .width(fill())
-                .padding(sides(8.0, 6.0)),
-        )
-        .child(entry(Page::About, "À propos", Icon::Info, 0));
-    let brand = row().gap(10.0).child(logo(34.0)).child(
+    });
+    Tabs::new("pages", tabs)
+        .label("Pages")
+        .selected(app.page.key())
+        .on_select(|key| Message::Go(Page::from_key(key.as_str()).unwrap_or_default()))
+}
+/// The window's top: its name, then the pages.
+fn bar() -> Element<Message> {
+    let brand = row().gap(10.0).child(logo(30.0)).child(
         Heading::new(APP_NAME)
             .family(FontRole::Serif)
-            .font_size(20.0)
+            .font_size(19.0)
             .color(ink(CREAM)),
     );
-    SideBar::new("navigation")
-        .title(APP_NAME)
-        .title_visible(false)
-        .size(232.0)
-        .header(p::Panel::new(brand).fill(Paint::None).padding(8.0))
-        .navigation(pages)
-        .footer(
-            crate::update_view::reminder(app).child(whisper_line(app)).child(
-                Button::new("Sous-titres sur le jeu")
-                    .icon(Icon::FrameCorners)
-                    .emphasis(Emphasis::Soft)
-                    .size(Size::Sm)
-                    .full_width(true)
-                    .tooltip("Remplacer cette fenêtre par la barre de sous-titres · Ctrl+F9 l’affiche à tout moment")
-                    .on_press(Message::MiniMode(true)),
-            ),
+    Navbar::new("navigation")
+        .label(APP_NAME)
+        .window_titlebar(true)
+        .height(p::Length::Px(56.0))
+        .corner_radius(ueye::core::token::Corner::from(0.0))
+        .branding(brand)
+        .navigation(
+            p::Panel::new(TabList::new().bordered(false))
+                .fill(Paint::None)
+                .padding(sides(16.0, 0.0)),
         )
         .into()
+}
+/// The window's foot: how Whisper is, a new version, and the way to the bar.
+fn foot(app: &Application) -> Element<Message> {
+    let bar = Button::new("Sous-titres sur le jeu")
+        .icon(Icon::FrameCorners)
+        .emphasis(Emphasis::Soft)
+        .size(Size::Sm)
+        .tooltip(
+            "Remplacer cette fenêtre par la barre de sous-titres · Ctrl+F9 l’affiche à tout moment",
+        )
+        .on_press(Message::MiniMode(true));
+    p::Panel::new(
+        row()
+            .width(fill())
+            .gap(8.0)
+            .child(whisper_line(app))
+            .child(stretch())
+            .child(crate::update_view::reminder(app))
+            .child(bar),
+    )
+    .key("foot")
+    .width(fill())
+    .padding(sides(16.0, 8.0))
+    .fill(Paint::from(ColorRef::Role(ColorRole::Surface)))
+    .into()
 }
 /// What Whisper is doing, in a line.
 fn whisper_line(app: &Application) -> Element<Message> {
@@ -145,29 +160,6 @@ fn whisper_line(app: &Application) -> Element<Message> {
         .pulsing(pulsing)
         .size(Size::Sm)
         .into()
-}
-fn top(app: &Application) -> Element<Message> {
-    let (name, about) = match app.page {
-        Page::Home => ("Accueil", "Capturer, lire, retenir"),
-        Page::Phrases => (
-            "Répliques",
-            "Ce que le jeu a dit, du plus récent au plus ancien",
-        ),
-        Page::Dictionary => ("Dictionnaire", "Les mots gardés depuis les répliques"),
-        Page::Settings => ("Réglages", "Capture, transcription, traduction"),
-        Page::About => ("À propos", "La version, son auteur et les mises à jour"),
-    };
-    p::Panel::new(
-        p::Stack::column()
-            .gap(2.0)
-            .child(Heading::new(name).font_size(22.0).color(ink(CREAM)))
-            .child(muted(about)),
-    )
-    .window_titlebar(true)
-    .fill(Paint::None)
-    .width(fill())
-    .padding(sides(28.0, 14.0))
-    .into()
 }
 fn notice(text: &str) -> Element<Message> {
     card(

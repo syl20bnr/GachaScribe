@@ -29,6 +29,27 @@ pub enum Page {
     /// Who made the application, and its new versions.
     About,
 }
+impl Page {
+    pub const ALL: [Self; 5] = [
+        Self::Home,
+        Self::Phrases,
+        Self::Dictionary,
+        Self::Settings,
+        Self::About,
+    ];
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Home => "home",
+            Self::Phrases => "phrases",
+            Self::Dictionary => "dictionary",
+            Self::Settings => "settings",
+            Self::About => "about",
+        }
+    }
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|page| page.key() == key)
+    }
+}
 #[derive(Clone, Debug)]
 pub enum Message {
     /// Something the window did not do changed: it shows it.

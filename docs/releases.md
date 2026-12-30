@@ -5,7 +5,7 @@ and publishes them when a tag such as `v0.2.0` is pushed. The tag must match the
 version in the root `Cargo.toml`.
 
 Installed copies read
-`https://github.com/syl20bnr/learn-chinese-with-gacha/releases` without an
+`https://github.com/syl20bnr/GachaScribe/releases` without an
 account. That repository must be public for them to find an update.
 
 ## Before the first release

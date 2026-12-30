@@ -19,9 +19,9 @@ pub use changes::{Change, ChangeKind};
 pub use install::{FAILED, Restart, cleanup};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-pub const REPOSITORY: &str = "https://github.com/syl20bnr/learn-chinese-with-gacha";
-pub const RELEASES: &str = "https://github.com/syl20bnr/learn-chinese-with-gacha/releases";
-const API: &str = "https://api.github.com/repos/syl20bnr/learn-chinese-with-gacha";
+pub const REPOSITORY: &str = "https://github.com/syl20bnr/GachaScribe";
+pub const RELEASES: &str = "https://github.com/syl20bnr/GachaScribe/releases";
+const API: &str = "https://api.github.com/repos/syl20bnr/GachaScribe";
 const SUMS: &str = "SHA256SUMS";
 const MIB: u64 = 1024 * 1024;
 /// The largest download accepted: the application and its engine together.

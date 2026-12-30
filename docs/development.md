@@ -6,7 +6,7 @@ Install Git LFS, then run `git lfs install` before cloning. In an existing check
 Keep checkouts of Metabolic, for the engine, and of Ueye beside this one:
 
 ```text
-github/syl20bnr/learn-chinese-with-gacha
+github/syl20bnr/GachaScribe
 github/tracel/metabolic
 github/tracel/ueye
 ```

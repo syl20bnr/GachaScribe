@@ -40,7 +40,7 @@
 ## Start
 
 GachaScribe runs on Windows, macOS and Linux. Take it from
-[the releases](https://github.com/syl20bnr/learn-chinese-with-gacha/releases),
+[the releases](https://github.com/syl20bnr/GachaScribe/releases),
 or [build it](docs/development.md).
 
 Open it, choose **Installer** to sign in to Tracel Console and fetch Whisper,

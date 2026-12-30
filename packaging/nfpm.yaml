@@ -4,7 +4,7 @@ version: ${VERSION}
 release: 1
 section: education
 maintainer: &maintainer syl20bnr <syl20bnr@users.noreply.github.com>
-homepage: https://github.com/syl20bnr/learn-chinese-with-gacha
+homepage: https://github.com/syl20bnr/GachaScribe
 description: Learn Chinese from the games you play.
 archlinux:
   packager: *maintainer

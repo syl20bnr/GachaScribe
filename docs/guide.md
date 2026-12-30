@@ -5,7 +5,7 @@ How each part behaves, and where your data is.
 ## Install it
 
 Take the file for your system from
-[the releases](https://github.com/syl20bnr/learn-chinese-with-gacha/releases):
+[the releases](https://github.com/syl20bnr/GachaScribe/releases):
 
 | | |
 | --- | --- |

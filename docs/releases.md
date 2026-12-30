@@ -10,9 +10,10 @@ account. That repository must be public for them to find an update.
 
 ## Before the first release
 
-1. Create a fine-grained GitHub token with read-only **Contents** access to
-   `tracel-ai/ueye` and `tracel-ai/metabolic`, which are private. Save it as the
-   Actions secret `TRACEL_READ_TOKEN`.
+1. Add two fine-grained GitHub tokens as repository Actions secrets. Give each
+   token read-only **Contents** access to its private repository.
+   - `UEYE_READ_TOKEN` for `tracel-ai/ueye`, including the vendored tag Cargo fetches.
+   - `METABOLIC_READ_TOKEN` for `tracel-ai/metabolic`.
 2. Check that Metabolic's license, `AGPL-3.0-only OR LicenseRef-Commercial`,
    allows the engine to be distributed the way you intend. GachaScribe has no
    license file of its own yet.

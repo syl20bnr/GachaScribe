@@ -3,19 +3,24 @@ description: >-
   Fetch Ueye and Metabolic beside this repository, as docs/development.md lays
   them out, with the Rust toolchain, the native headers and the locked crates.
 inputs:
-  tracel-read-token:
-    description: Read-only token for the private Ueye and Metabolic sources.
+  ueye-read-token:
+    description: Read-only token for tracel-ai/ueye and its vendored sources.
+    required: true
+  metabolic-read-token:
+    description: Read-only token for tracel-ai/metabolic.
     required: true
 runs:
   using: composite
   steps:
     - name: Check access to private dependencies
       shell: bash
-      env:
-        TRACEL_READ_TOKEN: ${{ inputs.tracel-read-token }}
       run: |
-        if [[ -z "$TRACEL_READ_TOKEN" ]]; then
-          echo "::error::TRACEL_READ_TOKEN is required to read tracel-ai/ueye and tracel-ai/metabolic. See docs/releases.md."
+        if [[ "${{ inputs.ueye-read-token == '' }}" == true ]]; then
+          echo "::error::Set UEYE_READ_TOKEN with read access to tracel-ai/ueye. See docs/releases.md."
+          exit 1
+        fi
+        if [[ "${{ inputs.metabolic-read-token == '' }}" == true ]]; then
+          echo "::error::Set METABOLIC_READ_TOKEN with read access to tracel-ai/metabolic. See docs/releases.md."
           exit 1
         fi
 
@@ -26,7 +31,7 @@ runs:
         repository: tracel-ai/ueye
         ref: 638e7d4f320cbdc865e0ed9b0335a894b85e95c5 # v0.23.4
         path: tracel/ueye
-        token: ${{ inputs.tracel-read-token }}
+        token: ${{ inputs.ueye-read-token }}
         persist-credentials: false
 
     - uses: actions/checkout@v6
@@ -34,7 +39,7 @@ runs:
         repository: tracel-ai/metabolic
         ref: 189358f724205fd671a0728f31d1a23cda258c33
         path: tracel/metabolic
-        token: ${{ inputs.tracel-read-token }}
+        token: ${{ inputs.metabolic-read-token }}
         persist-credentials: false
 
     - name: Install Rust from rust-toolchain.toml
@@ -49,12 +54,12 @@ runs:
         sudo apt-get update
         sudo apt-get install -y pkg-config libasound2-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev
 
-    # The token lives only for this step, before any build script runs.
+    # Cargo also fetches the vendored Ueye tag. Scope its credentials to this fetch.
     - name: Fetch the locked crates
       shell: bash
       working-directory: syl20bnr/learn-chinese-with-gacha
       env:
-        TRACEL_READ_TOKEN: ${{ inputs.tracel-read-token }}
+        UEYE_READ_TOKEN: ${{ inputs.ueye-read-token }}
         GIT_TERMINAL_PROMPT: "0"
         GIT_CONFIG_COUNT: "3"
         GIT_CONFIG_KEY_0: credential.helper
@@ -64,8 +69,8 @@ runs:
         GIT_CONFIG_KEY_2: credential.https://github.com/tracel-ai/ueye.helper
         GIT_CONFIG_VALUE_2: >-
           !read_ueye() {
-            if [ "$1" = get ] && [ -n "$TRACEL_READ_TOKEN" ]; then
-              printf "username=x-access-token\npassword=%s\n" "$TRACEL_READ_TOKEN";
+            if [ "$1" = get ] && [ -n "$UEYE_READ_TOKEN" ]; then
+              printf "username=x-access-token\npassword=%s\n" "$UEYE_READ_TOKEN";
             fi;
           }; read_ueye
       # The engine's lock follows the Metabolic checkout it is developed with,

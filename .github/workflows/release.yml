@@ -33,7 +33,8 @@ jobs:
 
       - uses: ./syl20bnr/learn-chinese-with-gacha/.github/actions/setup
         with:
-          tracel-read-token: ${{ secrets.TRACEL_READ_TOKEN }}
+          ueye-read-token: ${{ secrets.UEYE_READ_TOKEN }}
+          metabolic-read-token: ${{ secrets.METABOLIC_READ_TOKEN }}
 
       - name: Check the tag against the GachaScribe version
         run: |

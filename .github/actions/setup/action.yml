@@ -9,6 +9,16 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Check access to private dependencies
+      shell: bash
+      env:
+        TRACEL_READ_TOKEN: ${{ inputs.tracel-read-token }}
+      run: |
+        if [[ -z "$TRACEL_READ_TOKEN" ]]; then
+          echo "::error::TRACEL_READ_TOKEN is required to read tracel-ai/ueye and tracel-ai/metabolic. See docs/releases.md."
+          exit 1
+        fi
+
     # Released with these exact sources. Move a revision and the lock files
     # together.
     - uses: actions/checkout@v6

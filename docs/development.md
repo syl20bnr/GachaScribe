@@ -1,5 +1,8 @@
 # Working on GachaScribe
 
+Install Git LFS, then run `git lfs install` before cloning. In an existing checkout, run
+`git lfs pull` to download the fonts and application icons used by the build.
+
 Keep checkouts of Metabolic, for the engine, and of Ueye beside this one:
 
 ```text

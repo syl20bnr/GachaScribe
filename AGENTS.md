@@ -1,5 +1,7 @@
 # Repository workflow
 
+Do not include `Co-authored-by` trailers in commit messages.
+
 GachaScribe runs on Windows, macOS and Linux. What each system does its own way
 is in a module per system (`src/overlay`, `src/hotkeys`): keep `cfg` out of the
 rest where a module can hold it. Read

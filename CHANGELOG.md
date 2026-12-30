@@ -1,6 +1,6 @@
 # GachaScribe changelog
 
-## Unreleased
+## 0.0.1
 
 ### Nouveautés
 
